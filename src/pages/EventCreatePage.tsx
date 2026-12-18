@@ -694,7 +694,6 @@ function EventCreateForm() {
   // Mandatory-on-create fields (name/map/date) — asked for directly. Clicking Save with any
   // of these unfilled shows a red border instead of blocking the click outright; typing in
   // that field (or picking a route) clears its flag right away, not just on next submit.
-  const [, setInvalidName] = useState(false); // name highlight is live now (emptyRequired)
   const [invalidStartsAt, setInvalidStartsAt] = useState(false);
   const [invalidRoute, setInvalidRoute] = useState(false);
   const [invalidDescription, setInvalidDescription] = useState(false);
@@ -1132,7 +1131,6 @@ function EventCreateForm() {
     setTrackSource({ name: trackName, country: code, activityType: facts.activityType ?? null });
     if (trackName) {
       setName((current) => current || trackName);
-      setInvalidName(false);
     }
     if (facts.activityType) setActivityType(facts.activityType);
     if (code) {
@@ -1420,7 +1418,6 @@ function EventCreateForm() {
     const trackName = handoff.builderName?.trim();
     if (trackName) {
       setName((current: string) => current || trackName);
-      setInvalidName(false);
     }
     if (handoff.builderProfile) setActivityType(handoff.builderProfile);
   }
@@ -1635,7 +1632,6 @@ function EventCreateForm() {
       medalText,
     });
     setInvalidMedalText(errors.medalText != null);
-    setInvalidName(errors.name != null);
     setInvalidStartsAt(errors.startsAt != null);
     setInvalidRoute(errors.route != null);
     setInvalidDescription(errors.description != null);
@@ -2098,7 +2094,6 @@ function EventCreateForm() {
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
-                  if (e.target.value.trim()) setInvalidName(false);
                 }}
                 placeholder="e.g. Saturday ride"
                 required

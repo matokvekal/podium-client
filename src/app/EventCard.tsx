@@ -515,6 +515,7 @@ export function EventCard(props: {
             eventCode={event.code}
             startsAt={event.startsAt}
             location={event.location}
+            invitation={{ ride: event, canEdit: event.myRole === "owner" || event.myRole === "operator" }}
             onClose={() => setShareOpen(false)}
           />
         </Suspense>

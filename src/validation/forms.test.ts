@@ -147,3 +147,31 @@ describe("validateCreateEventForm — start date in the past", () => {
     expect(fixed.ok).toBe(true);
   });
 });
+
+import { emptyRequiredCreateFields } from "./forms";
+
+describe("emptyRequiredCreateFields", () => {
+  const blank = { name: "", startsAt: "", hasRoute: false, isEditing: false };
+
+  it("flags every empty required field on a fresh create form", () => {
+    const r = emptyRequiredCreateFields(blank);
+    expect([r.name, r.startsAt, r.route]).toEqual([true, true, true]);
+  });
+
+  it("lifts a field once valid and restores it when cleared", () => {
+    expect(emptyRequiredCreateFields({ ...blank, name: "Sat ride" }).name).toBe(false);
+    expect(emptyRequiredCreateFields({ ...blank, name: "  " }).name).toBe(true);
+    expect(emptyRequiredCreateFields({ ...blank, hasRoute: true }).route).toBe(false);
+  });
+
+  it("only requires a name when editing", () => {
+    const r = emptyRequiredCreateFields({ ...blank, isEditing: true, name: "x" });
+    expect([r.name, r.startsAt, r.route]).toEqual([false, false, false]);
+  });
+
+  it("requires the medal text only while the medal is on", () => {
+    expect(emptyRequiredCreateFields({ ...blank, medalEnabled: false }).medalText).toBe(false);
+    expect(emptyRequiredCreateFields({ ...blank, medalEnabled: true, medalText: "" }).medalText).toBe(true);
+    expect(emptyRequiredCreateFields({ ...blank, medalEnabled: true, medalText: "for dad" }).medalText).toBe(false);
+  });
+});

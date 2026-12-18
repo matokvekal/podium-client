@@ -124,6 +124,31 @@ export function validateCreateEventForm(
   return result(errors);
 }
 
+/**
+ * Which required fields are EMPTY right now — drives the red outline the moment the create form
+ * opens, and lifts it the moment the field is valid (and restores it when cleared).
+ *
+ * Deliberately narrower than validateCreateEventForm: it only answers "is it missing?", never
+ * "is it wrong?" (a past date, an over-long description), so a half-typed value is not shouted
+ * at. Edit mode only ever requires a name, same as the submit-time rule.
+ */
+export function emptyRequiredCreateFields(values: {
+  name: string;
+  startsAt: string;
+  hasRoute: boolean;
+  isEditing: boolean;
+  medalEnabled?: boolean;
+  medalText?: string;
+}): Record<CreateEventField, boolean> {
+  return {
+    name: !values.name.trim(),
+    startsAt: !values.isEditing && !values.startsAt.trim(),
+    route: !values.isEditing && !values.hasRoute,
+    description: false,
+    medalText: Boolean(values.medalEnabled) && countWords(values.medalText ?? "") === 0,
+  };
+}
+
 // --- join a ride ---------------------------------------------------------------------------
 
 export type JoinRideField = "code";

@@ -224,7 +224,7 @@ import { useEventRouteStore } from "../store/eventRouteStore";
 import { useEventsStore } from "../store/eventsStore";
 import { useLastEventDefaultsStore } from "../store/lastEventDefaultsStore";
 import { useTeamsStore } from "../store/teamsStore";
-import { validateCreateEventForm } from "../validation/forms";
+import { emptyRequiredCreateFields, validateCreateEventForm } from "../validation/forms";
 import { RideDateField } from "../app/RideDateField";
 import { MedalBackgroundPicker } from "../app/medals/MedalBackgroundPicker";
 import { MedalCard } from "../app/medals/MedalCard";
@@ -422,7 +422,19 @@ const STARTS_AT_DAY_CHIPS: { label: string; day: number }[] = [
 
 const STARTS_AT_TIME_CHIPS = [6, 7, 8];
 
+/**
+ * Keyed by the ride being edited ("new" when creating). /events/new and /events/:id/edit render
+ * this same component, and React Router keeps a component's state across a navigation between
+ * two routes that render the same element — so going from editing a ride to "new ride" used to
+ * carry that ride's meeting point (and every other field) into the blank form. The key forces a
+ * fresh form per ride.
+ */
 export function EventCreatePage() {
+  const { eventId } = useParams();
+  return <EventCreateForm key={eventId ?? "new"} />;
+}
+
+function EventCreateForm() {
   const navigate = useNavigate();
   const { profile } = useAuth();
   const { eventId } = useParams();
@@ -600,7 +612,9 @@ export function EventCreatePage() {
    *  date, and saving a future date reopens it. */
   const [reopening, setReopening] = useState(false);
   const [dateHint, setDateHint] = useState<string | null>(null);
-  const [location, setLocation] = useState(lastDefaults?.location ?? "");
+  // The meeting point is per-ride: a new ride starts with none (it falls back to the route's
+  // start). Never seeded from the previous ride — that was the stale meeting-point bug.
+  const [location, setLocation] = useState("");
   const [area, setArea] = useState(lastDefaults?.area ?? "");
   // A coarse region key (src/lib/regions.ts) — the "Area" dropdown. Auto-suggested from the
   // route's start point once one is attached (see the effect below), then editable; the flag
@@ -680,7 +694,7 @@ export function EventCreatePage() {
   // Mandatory-on-create fields (name/map/date) — asked for directly. Clicking Save with any
   // of these unfilled shows a red border instead of blocking the click outright; typing in
   // that field (or picking a route) clears its flag right away, not just on next submit.
-  const [invalidName, setInvalidName] = useState(false);
+  const [, setInvalidName] = useState(false); // name highlight is live now (emptyRequired)
   const [invalidStartsAt, setInvalidStartsAt] = useState(false);
   const [invalidRoute, setInvalidRoute] = useState(false);
   const [invalidDescription, setInvalidDescription] = useState(false);
@@ -738,6 +752,21 @@ export function EventCreatePage() {
   const [meetingPointEditing, setMeetingPointEditing] = useState(false);
   /** The pin's position while the picker is open, uncommitted until "Save meeting point". */
   const [meetingPointDraft, setMeetingPointDraft] = useState<[number, number] | null>(null);
+  // Required fields that are empty RIGHT NOW — outlined red from the first render, lifted the
+  // moment the field is valid, restored if cleared. Save-time errors (a past date, a missing
+  // track after a failed copy) still come from the invalid* flags below.
+  const emptyRequired = emptyRequiredCreateFields({
+    name,
+    startsAt,
+    hasRoute: copiedRoute != null || fromRouteId != null,
+    isEditing,
+    medalEnabled,
+    medalText,
+  });
+  const showInvalidName = emptyRequired.name;
+  const showInvalidStartsAt = emptyRequired.startsAt || invalidStartsAt;
+  const showInvalidRoute = emptyRequired.route || invalidRoute;
+  const showInvalidMedalText = emptyRequired.medalText || invalidMedalText;
   /** A brand-new line (uploaded file / drawn) — the rider will own the track it creates, so a
    *  video can be picked now and uploaded after save. Library / copied tracks are not: their
    *  video belongs to whoever owns that track (managed from Manage Ride if that is this rider). */
@@ -908,7 +937,7 @@ export function EventCreatePage() {
         setExpectedParticipants(
           found.expectedParticipants != null ? String(found.expectedParticipants) : "",
         );
-        if (found.meetingPoint) setMeetingPoint(found.meetingPoint);
+        setMeetingPoint(found.meetingPoint ?? null);
       } catch {
         // Cached summary (if any) is already on screen — a failed refresh isn't fatal here.
       } finally {
@@ -2065,7 +2094,7 @@ export function EventCreatePage() {
               <input
                 ref={nameInputRef}
                 id="name"
-                className={`${styles.input} ${styles.clearableInput} ${invalidName ? styles.inputInvalid : ""}`}
+                className={`${styles.input} ${styles.clearableInput} ${showInvalidName ? styles.inputInvalid : ""}`}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -2091,7 +2120,7 @@ export function EventCreatePage() {
             </div>
           </div>
 
-          <fieldset className={styles.routeFieldset} data-invalid={invalidRoute}>
+          <fieldset className={styles.routeFieldset} data-invalid={showInvalidRoute}>
             {trackAttached ? (
               <div className={styles.trackPicked}>
                 <div>
@@ -2413,7 +2442,7 @@ export function EventCreatePage() {
                 </label>
                 <RideDateField
                   id="startsAt"
-                  inputClassName={`${styles.input} ${invalidStartsAt ? styles.inputInvalid : ""}`}
+                  inputClassName={`${styles.input} ${showInvalidStartsAt ? styles.inputInvalid : ""}`}
                   value={startsAt}
                   onChange={(value, draftDate) => {
                     setStartsAt(value);
@@ -3202,8 +3231,8 @@ export function EventCreatePage() {
                     <textarea
                       id="medal-text"
                       dir="auto"
-                      className={`${styles.input} ${invalidMedalText ? styles.inputInvalid : ""}`}
-                      data-invalid={invalidMedalText || undefined}
+                      className={`${styles.input} ${showInvalidMedalText ? styles.inputInvalid : ""}`}
+                      data-invalid={showInvalidMedalText || undefined}
                       rows={3}
                       maxLength={MEDAL_TEXT_MAX_CHARS}
                       value={medalText}

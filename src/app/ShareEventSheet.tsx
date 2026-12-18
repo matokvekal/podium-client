@@ -41,7 +41,14 @@
 
 import { Bike, Check, Copy, Layers, Link2, Share2, X } from "lucide-react";
 import QRCode from "qrcode";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Palette } from "lucide-react";
+import { InvitationCard } from "../invitation/InvitationCard";
+import { invitationFacts, type InvitationSource } from "../invitation/facts";
+import { savedInvitationFor } from "../invitation/api";
+import { useGallery } from "../invitation/useGallery";
+import { resolveInvitation } from "../invitation/resolve";
+import type { InvitationConfig } from "../invitation/types";
 import { config } from "../lib/config";
 import { shareLinkPath } from "../lib/link-group";
 import {
@@ -51,6 +58,10 @@ import {
   shareInviteTitleMulti,
 } from "../lib/share-invite";
 import styles from "./ShareEventSheet.module.css";
+
+const InvitationDesigner = lazy(() =>
+  import("../invitation/InvitationDesigner").then((m) => ({ default: m.InvitationDesigner })),
+);
 
 interface ShareEventSheetProps {
   eventName: string;
@@ -67,6 +78,12 @@ interface ShareEventSheetProps {
    * names/times below are only used to write the invitation.
    */
   linkedRides?: { code: string; name: string; startsAt: string | null }[];
+  /**
+   * The ride itself, for the invitation picture. Optional: without it the sheet is exactly what
+   * it was. With it, the sheet shows the AUTOMATIC invitation (built from the ride, no setup)
+   * and one optional button to customize it; `canEdit` is whether the viewer may store changes.
+   */
+  invitation?: { ride: InvitationSource; canEdit: boolean };
   onClose: () => void;
 }
 
@@ -76,8 +93,14 @@ export function ShareEventSheet({
   startsAt,
   location,
   linkedRides,
+  invitation,
   onClose,
 }: ShareEventSheetProps) {
+  const [designerOpen, setDesignerOpen] = useState(false);
+  const gallery = useGallery();
+  const [savedInvitation, setSavedInvitation] = useState<InvitationConfig | null>(
+    invitation ? savedInvitationFor(invitation.ride.id, invitation.ride.invitationConfig) : null,
+  );
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState<"invite" | "link" | null>(null);
 
@@ -237,6 +260,25 @@ export function ShareEventSheet({
             </div>
           )}
 
+          {invitation && !isGroup && (
+            <div className={styles.invitationBlock} data-testid="share-invitation">
+              <div className={styles.invitationThumb}>
+                <InvitationCard
+                  inv={resolveInvitation(invitationFacts(invitation.ride), savedInvitation, gallery)}
+                />
+              </div>
+              <button
+                type="button"
+                className="button"
+                onClick={() => setDesignerOpen(true)}
+                data-testid="share-invitation-open"
+              >
+                <Palette width={16} height={16} aria-hidden="true" style={{ marginRight: 6 }} />
+                {invitation.canEdit ? "Design & share invitation" : "Share invitation picture"}
+              </button>
+            </div>
+          )}
+
           <div className={styles.qrWrap}>
             {qrDataUrl ? (
               <img
@@ -308,6 +350,19 @@ export function ShareEventSheet({
           </p>
         </div>
       </div>
+      {designerOpen && invitation && (
+        <Suspense fallback={null}>
+          <InvitationDesigner
+            eventId={invitation.ride.id}
+            facts={invitationFacts(invitation.ride)}
+            saved={savedInvitation}
+            canEdit={invitation.canEdit}
+            url={joinUrl}
+            onSaved={setSavedInvitation}
+            onClose={() => setDesignerOpen(false)}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

@@ -1,0 +1,510 @@
+{
+  "version": 1,
+  "note": "The invitation background gallery. To add a picture: put <id>.webp (1080x1350, <=250KB) next to this file and add \"file\": \"<id>.webp\" to its entry - or add a whole new entry. No code change or rebuild is needed. Entries without \"file\" paint their gradient \"scene\". Set \"enabled\": false to retire one. regions = keys from src/lib/regions.ts; rideTypes = road|gravel|mtb|running|hiking; an empty list means any.",
+  "images": [
+    {
+      "id": "jerusalem_road",
+      "he": "כביש בהרי ירושלים",
+      "en": "Road through the Jerusalem hills",
+      "regions": [
+        "jerusalem",
+        "shfela",
+        "south_hebron"
+      ],
+      "rideTypes": [
+        "road"
+      ],
+      "scene": "linear-gradient(170deg,#f6d9a8 0%,#e2a56b 50%,#7d6a4f 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A winding paved road through pale limestone hills near Jerusalem, olive trees, golden morning light. No people, no text, no logos."
+    },
+    {
+      "id": "jerusalem_trail",
+      "he": "שביל בהרי ירושלים",
+      "en": "Trail in the Jerusalem hills",
+      "regions": [
+        "jerusalem",
+        "shfela"
+      ],
+      "rideTypes": [
+        "mtb",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#efd9b5 0%,#b98a55 50%,#5b4a35 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A rocky singletrack between terraces and pine trees in the Jerusalem hills, warm light. No people, no text, no logos."
+    },
+    {
+      "id": "judean_foothills",
+      "he": "שפלת יהודה",
+      "en": "Judean foothills",
+      "regions": [
+        "shfela",
+        "south_hebron"
+      ],
+      "rideTypes": [
+        "road",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#f3e3a8 0%,#c8a45a 50%,#6f5b34 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. Rolling Judean foothills with almond orchards and a quiet country road. No people, no text, no logos."
+    },
+    {
+      "id": "galilee_green",
+      "he": "גליל ירוק",
+      "en": "Green Galilee",
+      "regions": [
+        "upper_galilee",
+        "lower_galilee",
+        "western_galilee",
+        "north"
+      ],
+      "rideTypes": [
+        "road"
+      ],
+      "scene": "linear-gradient(170deg,#cfe8b0 0%,#6fae6a 50%,#2f5d46 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. Green rolling Galilee hills, oak woodland and wildflowers, a quiet road, soft mist. No people, no text, no logos."
+    },
+    {
+      "id": "galilee_singletrack",
+      "he": "סינגל בגליל",
+      "en": "Galilee singletrack",
+      "regions": [
+        "upper_galilee",
+        "lower_galilee",
+        "north"
+      ],
+      "rideTypes": [
+        "mtb"
+      ],
+      "scene": "linear-gradient(170deg,#bfe0a8 0%,#4f9a5b 50%,#1f4a38 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A narrow singletrack through Galilee oak woodland, dappled light, rocky outcrops. No people, no text, no logos."
+    },
+    {
+      "id": "galilee_gravel",
+      "he": "דרכי עפר בגליל",
+      "en": "Galilee gravel tracks",
+      "regions": [
+        "lower_galilee",
+        "western_galilee",
+        "north"
+      ],
+      "rideTypes": [
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#e4e8b0 0%,#9bb36a 50%,#4a5d36 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A gravel track across Galilee farmland and orchards, big sky. No people, no text, no logos."
+    },
+    {
+      "id": "upper_galilee_peaks",
+      "he": "הרי הגליל העליון",
+      "en": "Upper Galilee peaks",
+      "regions": [
+        "upper_galilee"
+      ],
+      "rideTypes": [
+        "road",
+        "mtb"
+      ],
+      "scene": "linear-gradient(170deg,#dbe8d0 0%,#7fa68a 50%,#34503f 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. High green ridges of the Upper Galilee with distant Mount Hermon. No people, no text, no logos."
+    },
+    {
+      "id": "western_galilee_coast",
+      "he": "הגליל המערבי והחוף",
+      "en": "Western Galilee & coast",
+      "regions": [
+        "western_galilee"
+      ],
+      "rideTypes": [
+        "road",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#bfe3f2 0%,#7fb8a0 50%,#2f6d5a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. Western Galilee hills sloping to the Mediterranean, banana and olive groves. No people, no text, no logos."
+    },
+    {
+      "id": "golan_meadow",
+      "he": "רמת הגולן",
+      "en": "Golan heights",
+      "regions": [
+        "golan"
+      ],
+      "rideTypes": [
+        "road",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#dfe9c2 0%,#9db36a 50%,#4d5d3a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. Open Golan basalt meadows with distant Hermon, spring grass, dramatic sky. No people, no text, no logos."
+    },
+    {
+      "id": "golan_trail",
+      "he": "שביל בגולן",
+      "en": "Golan trail",
+      "regions": [
+        "golan"
+      ],
+      "rideTypes": [
+        "mtb"
+      ],
+      "scene": "linear-gradient(170deg,#d6dcb8 0%,#8a9a5a 50%,#3e4a2e 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A basalt-stone singletrack across the Golan plateau, wildflowers. No people, no text, no logos."
+    },
+    {
+      "id": "carmel_forest",
+      "he": "יער הכרמל",
+      "en": "Carmel forest",
+      "regions": [
+        "carmel"
+      ],
+      "rideTypes": [
+        "mtb",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#c9e3c1 0%,#4f8a5b 50%,#1f3d33 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A pine forest trail on Mount Carmel, sunlight through the canopy, red earth. No people, no text, no logos."
+    },
+    {
+      "id": "carmel_road",
+      "he": "כביש הכרמל",
+      "en": "Carmel road",
+      "regions": [
+        "carmel",
+        "sharon"
+      ],
+      "rideTypes": [
+        "road"
+      ],
+      "scene": "linear-gradient(170deg,#cfe6d4 0%,#6aa58a 50%,#285a4a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A road climbing Mount Carmel with the sea far below. No people, no text, no logos."
+    },
+    {
+      "id": "menashe_heights",
+      "he": "רמות מנשה",
+      "en": "Menashe Heights",
+      "regions": [
+        "carmel",
+        "sharon"
+      ],
+      "rideTypes": [
+        "gravel",
+        "mtb"
+      ],
+      "scene": "linear-gradient(170deg,#d9e8b8 0%,#86a85e 50%,#3a5a2c 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A forest dirt road on the Menashe Heights, pines and cyclamen. No people, no text, no logos."
+    },
+    {
+      "id": "gilboa_valley",
+      "he": "הגלבוע והעמקים",
+      "en": "Gilboa & the valleys",
+      "regions": [
+        "gilboa_valleys"
+      ],
+      "rideTypes": [
+        "road",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#f3e3a8 0%,#b9c06a 50%,#5f7a45 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. Patchwork fields of the Jezreel valley under a ridge, red anemones, morning mist. No people, no text, no logos."
+    },
+    {
+      "id": "gilboa_ridge",
+      "he": "רכס הגלבוע",
+      "en": "Gilboa ridge",
+      "regions": [
+        "gilboa_valleys"
+      ],
+      "rideTypes": [
+        "mtb"
+      ],
+      "scene": "linear-gradient(170deg,#e8dca0 0%,#a8b060 50%,#4d6638 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A rocky ridge singletrack above the Jezreel valley in spring. No people, no text, no logos."
+    },
+    {
+      "id": "jordan_valley_dawn",
+      "he": "בקעת הירדן",
+      "en": "Jordan Valley dawn",
+      "regions": [
+        "jordan_valley"
+      ],
+      "rideTypes": [
+        "road",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#fbd8a8 0%,#d9a05a 50%,#6a5a3a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. Flat green Jordan Valley fields at dawn with palm groves. No people, no text, no logos."
+    },
+    {
+      "id": "sea_of_galilee",
+      "he": "כנרת",
+      "en": "Sea of Galilee",
+      "regions": [
+        "lower_galilee",
+        "jordan_valley",
+        "golan"
+      ],
+      "rideTypes": [
+        "road"
+      ],
+      "scene": "linear-gradient(170deg,#cbe6f5 0%,#6fb0cf 50%,#2a5f80 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A lakeside road beside the Sea of Galilee, calm water, morning light. No people, no text, no logos."
+    },
+    {
+      "id": "negev_dunes",
+      "he": "מדבר הנגב",
+      "en": "Negev desert",
+      "regions": [
+        "negev",
+        "arava"
+      ],
+      "rideTypes": [
+        "road",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#f8d7a0 0%,#e0905a 50%,#8c4f3a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A long straight desert road through the Negev at sunrise, ochre rock. No people, no text, no logos."
+    },
+    {
+      "id": "negev_canyon",
+      "he": "קניון בנגב",
+      "en": "Negev canyon",
+      "regions": [
+        "negev",
+        "arava",
+        "eilat"
+      ],
+      "rideTypes": [
+        "mtb",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#f5cf98 0%,#d98050 50%,#7a3f30 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A dirt track along a Negev canyon rim, long shadows, ochre rock. No people, no text, no logos."
+    },
+    {
+      "id": "makhtesh_ramon",
+      "he": "המכתש",
+      "en": "The Crater (Makhtesh)",
+      "regions": [
+        "negev"
+      ],
+      "rideTypes": [
+        "road",
+        "mtb"
+      ],
+      "scene": "linear-gradient(170deg,#f2d2a4 0%,#c9805a 50%,#5c3a3a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. The edge of Makhtesh Ramon at golden hour, layered colorful rock. No people, no text, no logos."
+    },
+    {
+      "id": "arava_sunrise",
+      "he": "הערבה",
+      "en": "Arava sunrise",
+      "regions": [
+        "arava"
+      ],
+      "rideTypes": [
+        "road",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#fbd0a0 0%,#e8907a 50%,#7a4a5a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. The Arava rift valley at sunrise, acacia trees and red mountains. No people, no text, no logos."
+    },
+    {
+      "id": "eilat_mountains",
+      "he": "הרי אילת",
+      "en": "Eilat mountains",
+      "regions": [
+        "eilat"
+      ],
+      "rideTypes": [
+        "road",
+        "mtb"
+      ],
+      "scene": "linear-gradient(170deg,#f6c9a0 0%,#d77a5a 50%,#6b3a3a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. Red granite Eilat mountains over the Red Sea, bright light. No people, no text, no logos."
+    },
+    {
+      "id": "dead_sea_dawn",
+      "he": "ים המלח",
+      "en": "Dead Sea dawn",
+      "regions": [
+        "dead_sea"
+      ],
+      "rideTypes": [
+        "road",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#fbd3b0 0%,#e8907a 50%,#4d6a8a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. The Dead Sea shoreline at dawn, salt shapes, pink sky, mountains of Jordan beyond. No people, no text, no logos."
+    },
+    {
+      "id": "judean_desert",
+      "he": "מדבר יהודה",
+      "en": "Judean desert",
+      "regions": [
+        "dead_sea",
+        "jerusalem"
+      ],
+      "rideTypes": [
+        "mtb",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#f1d7a8 0%,#c8955a 50%,#6b4a36 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A dirt track through the Judean desert, wadi walls, hard light. No people, no text, no logos."
+    },
+    {
+      "id": "coastal_road",
+      "he": "כביש החוף",
+      "en": "Coastal road",
+      "regions": [
+        "center",
+        "sharon"
+      ],
+      "rideTypes": [
+        "road"
+      ],
+      "scene": "linear-gradient(170deg,#bfe3f2 0%,#6fb0cf 50%,#2f6d8f 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A quiet coastal road beside the Mediterranean, dunes, bright morning. No people, no text, no logos."
+    },
+    {
+      "id": "sharon_orchards",
+      "he": "פרדסי השרון",
+      "en": "Sharon orchards",
+      "regions": [
+        "sharon",
+        "center"
+      ],
+      "rideTypes": [
+        "road",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#fde7a8 0%,#e8b458 50%,#7a8a3a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. Citrus groves and flat country lanes of the Sharon plain, warm light. No people, no text, no logos."
+    },
+    {
+      "id": "coastal_dunes_trail",
+      "he": "שביל חולות",
+      "en": "Coastal dunes trail",
+      "regions": [
+        "center",
+        "sharon"
+      ],
+      "rideTypes": [
+        "mtb",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#fbe3b8 0%,#d9b06a 50%,#5a7a8a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A sandy kurkar trail among coastal dunes and acacia, sea beyond. No people, no text, no logos."
+    },
+    {
+      "id": "golden_hour",
+      "he": "שעת זהב",
+      "en": "Golden hour",
+      "regions": [],
+      "rideTypes": [
+        "road",
+        "gravel",
+        "mtb"
+      ],
+      "scene": "linear-gradient(170deg,#ffe3a3 0%,#f5a65b 50%,#b4573a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. An empty country road at golden hour, warm light, long shadows. No people, no text, no logos."
+    },
+    {
+      "id": "peloton_dawn",
+      "he": "פלוטון עם שחר",
+      "en": "Peloton at dawn",
+      "regions": [],
+      "rideTypes": [
+        "road"
+      ],
+      "scene": "linear-gradient(170deg,#c9d6ee 0%,#6b86b8 50%,#27395e 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. Abstract silhouettes of a cycling group on a ridge at dawn, blue hour, no faces. No people, no text, no logos."
+    },
+    {
+      "id": "mountain_pass",
+      "he": "מעבר הרים",
+      "en": "Mountain pass",
+      "regions": [],
+      "rideTypes": [
+        "road"
+      ],
+      "scene": "linear-gradient(170deg,#dde6ee 0%,#8aa0b8 50%,#3b4a5e 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A switchback mountain road climbing into cloud, alpine light. No people, no text, no logos."
+    },
+    {
+      "id": "forest_trail",
+      "he": "שביל ביער",
+      "en": "Forest trail",
+      "regions": [],
+      "rideTypes": [
+        "mtb"
+      ],
+      "scene": "linear-gradient(170deg,#cfe3c0 0%,#5f9a5a 50%,#233f2c 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A fast forest singletrack with sunbeams, moss and roots. No people, no text, no logos."
+    },
+    {
+      "id": "gravel_horizon",
+      "he": "אופק עפר",
+      "en": "Gravel horizon",
+      "regions": [],
+      "rideTypes": [
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#f1e0b0 0%,#c9a86a 50%,#5a4a36 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A long gravel road to the horizon through dry fields, big sky. No people, no text, no logos."
+    },
+    {
+      "id": "night_ride",
+      "he": "רכיבת לילה",
+      "en": "Night ride",
+      "regions": [],
+      "rideTypes": [
+        "road",
+        "mtb",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#3b3a6b 0%,#1d1f45 50%,#0a0b1d 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A road lit by bike lights under a starry sky, deep blue. No people, no text, no logos."
+    },
+    {
+      "id": "jerusalem_stone_morning",
+      "he": "ירושלים באור בוקר",
+      "en": "Jerusalem morning light",
+      "regions": [
+        "jerusalem"
+      ],
+      "rideTypes": [
+        "road"
+      ],
+      "scene": "linear-gradient(170deg,#fde6c0 0%,#e8b07a 50%,#8a6a55 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A road at the edge of Jerusalem with pale stone buildings in soft morning light. No people, no text, no logos."
+    },
+    {
+      "id": "jerusalem_forest",
+      "he": "יער ירושלים",
+      "en": "Jerusalem forest",
+      "regions": [
+        "jerusalem"
+      ],
+      "rideTypes": [
+        "road",
+        "gravel",
+        "mtb"
+      ],
+      "scene": "linear-gradient(170deg,#d8e8c0 0%,#7fa05a 50%,#34502f 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A pine-forest path in the Jerusalem hills, sunbeams through trees. No people, no text, no logos."
+    },
+    {
+      "id": "negev_ridge_road",
+      "he": "כביש רכס בנגב",
+      "en": "Negev ridge road",
+      "regions": [
+        "negev",
+        "arava"
+      ],
+      "rideTypes": [
+        "road",
+        "gravel"
+      ],
+      "scene": "linear-gradient(170deg,#f9dba8 0%,#d9905a 50%,#7a4a3a 100%)",
+      "prompt": "Portrait 4:5, 1080x1350. A road over a Negev ridge at sunrise, layered desert hills. No people, no text, no logos."
+    }
+  ]
+}

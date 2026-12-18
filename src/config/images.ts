@@ -10,6 +10,7 @@
  *     startup/        splash poster, login picture, welcome picture
  *     statistics/     year page, achievements, leaderboard
  *     ride-studio/    Ride Studio pictures (types/ = the Road / Gravel / MTB cards)
+ *     invitations/    the invitation designer's background gallery (src/invitation/gallery.ts)
  *
  * To move or rename a folder, change it here. Code never writes a path of its own; the only
  * exceptions are CSS url()s, which cannot import this file — they name the same folders:
@@ -32,6 +33,7 @@ export const IMAGE_DIRS = {
   startup: `${IMAGES_ROOT}/startup`,
   statistics: `${IMAGES_ROOT}/statistics`,
   rideStudio: `${IMAGES_ROOT}/ride-studio`,
+  invitations: `${IMAGES_ROOT}/invitations`,
 } as const;
 
 export const STARTUP_IMAGES = {

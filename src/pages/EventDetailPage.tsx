@@ -2463,6 +2463,7 @@ export function EventDetailPage() {
                hand the sheet a brand-new array on every render — which is exactly what the
                `groupRides` useMemo in ShareEventSheet.tsx keys on to avoid. */
             linkedRides={event.linkedRides}
+            invitation={{ ride: event, canEdit: event.isOwner }}
             onClose={() => setShareOpen(false)}
           />
         </Suspense>

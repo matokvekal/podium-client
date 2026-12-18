@@ -24,6 +24,9 @@ export interface ResolvedInvitation {
   /** The weekday ("Saturday") and the clock time ("07:00") the Stitch templates print apart. */
   day: string | null;
   time: string | null;
+  /** "85 km" / "1,250 m" — the ride's own numbers, printed on every template when known. */
+  distanceText: string | null;
+  climbText: string | null;
   place: string | null;
   stats: { label: string; value: string }[];
 }
@@ -88,6 +91,14 @@ export function resolveInvitation(
     seed,
     when: whenText(facts.startsAt, locale),
     ...dayTime(facts.startsAt, locale),
+    distanceText:
+      facts.distanceKm != null && facts.distanceKm > 0
+        ? `${Math.round(facts.distanceKm)} ${he ? "ק״מ" : "km"}`
+        : null,
+    climbText:
+      facts.elevationGain != null && facts.elevationGain > 0
+        ? `${Math.round(facts.elevationGain).toLocaleString("en-US")} ${he ? "מ׳" : "m"}`
+        : null,
     place: facts.location?.trim() || null,
     stats,
   };

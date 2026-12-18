@@ -24,6 +24,8 @@ const COPY = {
     rsvp: "RSVP →",
     join: "JOIN US →",
     personal: "PERSONAL INVITATION",
+    distance: "DISTANCE",
+    climb: "CLIMB",
   },
   he: {
     invited: "הזמנה אישית",
@@ -36,6 +38,8 @@ const COPY = {
     rsvp: "אשרו הגעה ←",
     join: "הצטרפו אלינו ←",
     personal: "הזמנה אישית",
+    distance: "מרחק",
+    climb: "טיפוס",
   },
 } as const;
 
@@ -61,7 +65,7 @@ function Crest({ filled, size = 32 }: { filled?: boolean; size?: number }) {
   );
 }
 
-function Brand({ filled, size }: { filled?: boolean; size?: number }) {
+function Brand({ filled, size = 48 }: { filled?: boolean; size?: number }) {
   return (
     <div className={styles.brand}>
       <Crest filled={filled} size={size} />
@@ -99,6 +103,18 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
       "data-testid": "invitation-canvas",
     } as const;
     const rtl = dir === "rtl" ? styles.rtl : "";
+    const hasMetrics = Boolean(inv.distanceText || inv.climbText);
+    const metricsInline = hasMetrics ? (
+      <div className={`${styles.body} ${styles.metrics}`} data-testid="invitation-metrics">
+        {inv.distanceText && <span>{inv.distanceText}</span>}
+        {inv.distanceText && inv.climbText && <span className={styles.dot}>·</span>}
+        {inv.climbText && (
+          <span>
+            {inv.climbText} {c.climb.toLowerCase()}
+          </span>
+        )}
+      </div>
+    ) : null;
     const H = ({ cls }: { cls?: string }) => (
       <h1 className={`${styles.display} ${styles.headline} ${cls ?? ""}`}>{inv.headline}</h1>
     );
@@ -124,7 +140,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
               <Story cls="" />
             </div>
             <div className={styles.rule} />
-            {(dayTimeText || meeting) && (
+            {(dayTimeText || meeting || hasMetrics) && (
               <div className={styles.facts}>
                 <div className={styles.cols}>
                   {dayTimeText && (
@@ -143,6 +159,31 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
                     </div>
                   )}
                 </div>
+                {hasMetrics && (
+                  <div
+                    className={`${styles.cols} ${styles.metrics}`}
+                    data-testid="invitation-metrics"
+                  >
+                    {inv.distanceText && (
+                      <div className={styles.metric}>
+                        <span className={`${styles.label} ${styles.metricLabel}`}>
+                          {c.distance}
+                        </span>
+                        <span className={`${styles.body} ${styles.metricValue}`}>
+                          {inv.distanceText}
+                        </span>
+                      </div>
+                    )}
+                    {inv.climbText && (
+                      <div className={styles.metric}>
+                        <span className={`${styles.label} ${styles.metricLabel}`}>{c.climb}</span>
+                        <span className={`${styles.body} ${styles.metricValue}`}>
+                          {inv.climbText}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
             <div className={styles.ctaWrap}>
@@ -161,7 +202,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
           <div className={styles.outer}>
             <div className={styles.inner}>
               <header className={styles.monogram}>
-                <Crest size={40} />
+                <Crest size={64} />
                 <span className={`${styles.label} ${styles.monoName}`}>EL-NINO</span>
               </header>
               <section className={styles.title}>
@@ -172,7 +213,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
               <section className={styles.vignette}>
                 <Photo inv={inv} alt={inv.headline} />
               </section>
-              {(dayTimeText || meeting) && (
+              {(dayTimeText || meeting || hasMetrics) && (
                 <section className={styles.details}>
                   <div className={styles.rule} />
                   {dayTimeText && (
@@ -181,6 +222,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
                     </p>
                   )}
                   {meeting && <p className={`${styles.body} ${styles.where}`}>{meeting}</p>}
+                  {metricsInline}
                   <div className={styles.rule} />
                 </section>
               )}
@@ -215,6 +257,11 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
                 {dayTimeText && <span>{dayTimeText}</span>}
                 {dayTimeText && meeting && <span className={styles.dot}>·</span>}
                 {meeting && <span>{meeting}</span>}
+                {hasMetrics && (
+                  <span className={styles.metricsInline} data-testid="invitation-metrics">
+                    {[inv.distanceText, inv.climbText].filter(Boolean).join(" · ")}
+                  </span>
+                )}
               </div>
               <span className={`${styles.label} ${styles.personal}`}>{c.personal}</span>
             </div>
@@ -241,7 +288,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
           <H />
           <Story cls="" />
         </section>
-        {(dayTimeText || meeting) && (
+        {(dayTimeText || meeting || hasMetrics) && (
           <section className={styles.info}>
             <div className={styles.rule} />
             <div className={`${styles.body} ${styles.row} ${styles.tabular}`}>
@@ -249,6 +296,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
               {dayTimeText && meeting && <span className={styles.dot}>·</span>}
               {meeting && <span>{meeting}</span>}
             </div>
+            {metricsInline}
           </section>
         )}
         <footer className={styles.foot}>

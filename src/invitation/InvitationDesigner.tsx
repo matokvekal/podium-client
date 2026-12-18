@@ -123,6 +123,8 @@ export function InvitationDesigner({
   const [png, setPng] = useState<Blob | null>(null);
   const [nativeOk] = useState(canShareImageWithText);
   const [fallback, setFallback] = useState(!nativeOk);
+  // True once the picture was handed to the browser as a download (desktop fallback).
+  const [downloaded, setDownloaded] = useState(false);
   const designKey = JSON.stringify([
     inv.template.id,
     inv.image.id,
@@ -174,11 +176,10 @@ export function InvitationDesigner({
     }
     // Unsupported / failed: save the picture and open WhatsApp with the text + link.
     downloadBlob(png);
+    setDownloaded(true);
     window.open(whatsappUrl(caption), "_blank", "noopener,noreferrer");
     setFallback(true);
-    setNote(
-      "Picture saved — attach it in the WhatsApp chat that just opened (message and link are filled in).",
-    );
+    setNote(null);
     void persist();
   }
 
@@ -190,7 +191,7 @@ export function InvitationDesigner({
 
   function savePicture() {
     if (png) downloadBlob(png);
-    setNote("Picture saved to your device — attach it in WhatsApp.");
+    setDownloaded(true);
   }
 
   async function copyMessage() {
@@ -272,12 +273,21 @@ export function InvitationDesigner({
 
         {fallback && (
           <div className={styles.fallback} data-testid="invitation-fallback">
-            <p>
-              {nativeOk
-                ? "Sharing the picture and text together didn't work here."
-                : "This browser can't send a picture and text together."}{" "}
-              Save the picture, then share the message and link:
-            </p>
+            {downloaded ? (
+              <p data-testid="invitation-attach-hint" role="status">
+                <strong>The invitation image was downloaded</strong> (el-nino-invitation.png, in
+                your Downloads folder). WhatsApp opened with the message and registration link
+                already filled in — <strong>you must attach the downloaded image yourself</strong>:
+                in the chat click the 📎 attach button, choose the image, then send.
+              </p>
+            ) : (
+              <p>
+                {nativeOk
+                  ? "Sharing the picture and text together didn't work here."
+                  : "This browser can't send a picture and text together."}{" "}
+                Save the picture, then share the message and link:
+              </p>
+            )}
             <div className={styles.fallbackRow}>
               <button
                 type="button"

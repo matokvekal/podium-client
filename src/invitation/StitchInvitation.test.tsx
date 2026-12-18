@@ -38,7 +38,7 @@ describe("StitchInvitation (the four approved templates)", () => {
 
   it("optional fields collapse without leaving separators", () => {
     const inv = resolveInvitation(
-      { ...facts0, startsAt: null, location: null },
+      { ...facts0, startsAt: null, location: null, distanceKm: null, elevationGain: null },
       { template: "italian_escape" },
     );
     const { container } = render(<StitchInvitation inv={inv} />);
@@ -57,5 +57,26 @@ describe("StitchInvitation (the four approved templates)", () => {
     expect(container.querySelector("img")?.getAttribute("src")).toBe(
       "/images/invitations/pic_one.jpg",
     );
+  });
+});
+
+describe("distance and climb on the invitation", () => {
+  for (const t of TEMPLATE_IDS) {
+    it(`${t} prints the ride's distance and climb (en + he)`, () => {
+      for (const locale of ["en", "he"] as const) {
+        const inv = resolveInvitation(facts0, { template: t, locale });
+        const { container, unmount } = render(<StitchInvitation inv={inv} />);
+        const m = container.querySelector('[data-testid="invitation-metrics"]');
+        expect(m, `${t}/${locale}`).not.toBeNull();
+        expect(m?.textContent).toContain("62");
+        expect(m?.textContent).toContain("540");
+        unmount();
+      }
+    });
+  }
+  it("prints neither when the ride has no numbers", () => {
+    const inv = resolveInvitation({ ...facts0, distanceKm: null, elevationGain: null }, null);
+    const { container } = render(<StitchInvitation inv={inv} />);
+    expect(container.querySelector('[data-testid="invitation-metrics"]')).toBeNull();
   });
 });

@@ -8,15 +8,15 @@
  * on "Save" or implicitly when sharing a changed design, so nothing is lost by forgetting.
  */
 
-import { Check, Copy, Download, MessageCircle, RefreshCw, Share2, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Check, Copy, Download, MessageCircle, Palette, QrCode, RefreshCw, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { saveInvitationConfig } from "./api";
 import { generateText } from "./copy";
 import { galleryImageUrl, orderedGallery } from "./gallery";
-import { InvitationCard } from "./InvitationCard";
 import styles from "./InvitationDesigner.module.css";
 import { renderInvitationPng } from "./render-image";
 import { isCustomized, resolveInvitation } from "./resolve";
+import { InvitationPreview } from "./StitchInvitation";
 import {
   canShareImageWithText,
   downloadBlob,
@@ -45,6 +45,8 @@ interface Props {
   canEdit: boolean;
   url: string;
   onSaved?: (config: InvitationConfig | null) => void;
+  /** Opens the classic QR / copy-link sheet. Absent = no such link. */
+  onMore?: () => void;
   onClose: () => void;
 }
 
@@ -62,12 +64,16 @@ export function InvitationDesigner({
   canEdit,
   url,
   onSaved,
+  onMore,
   onClose,
 }: Props) {
   const gallery = useGallery();
   const [draft, setDraft] = useState<InvitationConfig>(() => clean(saved ?? {}));
   const [baseline, setBaseline] = useState<InvitationConfig>(() => clean(saved ?? {}));
   const [tab, setTab] = useState<Tab>("design");
+  // Customizing is optional and folded away: the sheet opens on the finished invitation.
+  const [customizing, setCustomizing] = useState(false);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<null | "save" | "share">(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -117,6 +123,8 @@ export function InvitationDesigner({
   const [png, setPng] = useState<Blob | null>(null);
   const [nativeOk] = useState(canShareImageWithText);
   const [fallback, setFallback] = useState(!nativeOk);
+  // True once the picture was handed to the browser as a download (desktop fallback).
+  const [downloaded, setDownloaded] = useState(false);
   const designKey = JSON.stringify([
     inv.template.id,
     inv.image.id,
@@ -132,44 +140,58 @@ export function InvitationDesigner({
     let cancelled = false;
     setPng(null);
     const t = setTimeout(() => {
-      void renderInvitationPng(inv).then((b) => {
+      const node = canvasRef.current;
+      if (!node) return;
+      void renderInvitationPng(node).then((b) => {
         if (!cancelled) setPng(b);
       });
-    }, 150);
+    }, 250);
     return () => {
       cancelled = true;
       clearTimeout(t);
     };
   }, [designKey]);
 
-  /** One native share: picture + marketing text + registration URL. */
-  async function shareAll() {
+  /**
+   * The primary action. ONE native share carrying the picture, the marketing text and the
+   * registration link (WhatsApp is one of the targets in the sheet it opens). Where the browser
+   * can't do that — desktop — the picture is saved and WhatsApp opens with the message + link
+   * ready, so the person only attaches the file.
+   */
+  async function shareWhatsApp() {
     setError(null);
     setNote(null);
     if (!png) {
       setNote("Preparing the picture — tap again in a moment.");
       return;
     }
-    const outcome = await shareInvitationNative(png, caption, inv.headline);
-    if (outcome === "shared") setNote("Shared");
-    if (outcome === "unsupported" || outcome === "failed") {
-      setFallback(true);
-      setNote(
-        "Your browser can't send the picture and text together. Use one of the options below.",
-      );
+    if (nativeOk) {
+      const outcome = await shareInvitationNative(png, caption, inv.headline);
+      if (outcome === "shared") {
+        setNote("Shared");
+        void persist();
+        return;
+      }
+      if (outcome === "cancelled") return;
     }
-    void persist(); // after the share, so a slow save can't spend the tap
+    // Unsupported / failed: save the picture and open WhatsApp with the text + link.
+    downloadBlob(png);
+    setDownloaded(true);
+    window.open(whatsappUrl(caption), "_blank", "noopener,noreferrer");
+    setFallback(true);
+    setNote(null);
+    void persist();
   }
 
-  /** The original text-only WhatsApp option (message + link, no picture). */
-  function shareWhatsApp() {
+  /** The ORIGINAL text-only WhatsApp message — an explicit fallback, never the default. */
+  function shareTextOnly() {
     window.open(whatsappUrl(caption), "_blank", "noopener,noreferrer");
     void persist();
   }
 
   function savePicture() {
     if (png) downloadBlob(png);
-    setNote("Picture saved to your device — attach it in WhatsApp.");
+    setDownloaded(true);
   }
 
   async function copyMessage() {
@@ -212,37 +234,60 @@ export function InvitationDesigner({
 
         <div className={styles.previewWrap}>
           <div className={styles.preview}>
-            <InvitationCard inv={inv} />
+            <InvitationPreview inv={inv} canvasRef={canvasRef} />
           </div>
         </div>
 
         <div className={styles.actions}>
           <button
             type="button"
-            className={`button ${styles.primary}`}
-            onClick={shareAll}
-            data-testid="invitation-share"
-          >
-            <Share2 width={16} height={16} aria-hidden="true" /> Share invitation
-          </button>
-          <button
-            type="button"
-            className={`button button--quiet ${styles.wa}`}
+            className={`button ${styles.wa} ${styles.waBig}`}
             onClick={shareWhatsApp}
             data-testid="invitation-whatsapp"
           >
-            <MessageCircle width={16} height={16} aria-hidden="true" /> Share on WhatsApp
+            <MessageCircle width={20} height={20} aria-hidden="true" />{" "}
+            {png ? "Share on WhatsApp" : "Preparing invitation…"}
           </button>
+        </div>
+        <div className={styles.secondary}>
+          <button
+            type="button"
+            className="button button--quiet"
+            onClick={() => setCustomizing((v) => !v)}
+            aria-expanded={customizing}
+            data-testid="invitation-customize"
+          >
+            <Palette width={16} height={16} aria-hidden="true" /> Customize (optional)
+          </button>
+          {onMore && (
+            <button
+              type="button"
+              className="button button--quiet"
+              onClick={onMore}
+              data-testid="invitation-more"
+            >
+              <QrCode width={16} height={16} aria-hidden="true" /> QR code &amp; link
+            </button>
+          )}
         </div>
 
         {fallback && (
           <div className={styles.fallback} data-testid="invitation-fallback">
-            <p>
-              {nativeOk
-                ? "Sharing the picture and text together didn't work here."
-                : "This browser can't send a picture and text together."}{" "}
-              Save the picture, then share the message and link:
-            </p>
+            {downloaded ? (
+              <p data-testid="invitation-attach-hint" role="status">
+                <strong>The invitation image was downloaded</strong> (el-nino-invitation.png, in
+                your Downloads folder). WhatsApp opened with the message and registration link
+                already filled in — <strong>you must attach the downloaded image yourself</strong>:
+                in the chat click the 📎 attach button, choose the image, then send.
+              </p>
+            ) : (
+              <p>
+                {nativeOk
+                  ? "Sharing the picture and text together didn't work here."
+                  : "This browser can't send a picture and text together."}{" "}
+                Save the picture, then share the message and link:
+              </p>
+            )}
             <div className={styles.fallbackRow}>
               <button
                 type="button"
@@ -252,6 +297,14 @@ export function InvitationDesigner({
                 data-testid="invitation-save-picture"
               >
                 <Download width={16} height={16} aria-hidden="true" /> Save picture
+              </button>
+              <button
+                type="button"
+                className="button button--quiet"
+                onClick={shareTextOnly}
+                data-testid="invitation-text-only"
+              >
+                <MessageCircle width={16} height={16} aria-hidden="true" /> Text only
               </button>
               <button
                 type="button"
@@ -274,176 +327,184 @@ export function InvitationDesigner({
           </p>
         )}
 
-        <div className={styles.tabs} role="tablist">
-          {(["design", "picture", "text"] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              data-active={tab === k}
-              className={styles.tab}
-              onClick={() => setTab(k)}
-              data-testid={`invitation-tab-${k}`}
-            >
-              {k === "design" ? "Design" : k === "picture" ? "Picture" : "Text"}
-            </button>
-          ))}
-        </div>
-
-        <div className={styles.panel}>
-          {tab === "design" && (
-            <div className={styles.grid4}>
-              {TEMPLATES.map((t) => (
+        {customizing && (
+          <>
+            <div className={styles.tabs} role="tablist">
+              {(["design", "picture", "text"] as const).map((k) => (
                 <button
-                  key={t.id}
+                  key={k}
                   type="button"
-                  className={styles.chip}
-                  data-active={inv.template.id === t.id}
-                  aria-pressed={inv.template.id === t.id}
-                  onClick={() => set({ template: t.id })}
-                  data-testid={`invitation-template-${t.id}`}
+                  role="tab"
+                  aria-selected={tab === k}
+                  data-active={tab === k}
+                  className={styles.tab}
+                  onClick={() => setTab(k)}
+                  data-testid={`invitation-tab-${k}`}
                 >
-                  <span
-                    className={styles.swatch}
-                    style={{ background: t.scrim, backgroundColor: t.accent }}
-                  />
-                  {he ? t.he : t.en}
+                  {k === "design" ? "Design" : k === "picture" ? "Picture" : "Text"}
                 </button>
               ))}
             </div>
-          )}
 
-          {tab === "picture" && (
-            <>
-              <div className={styles.gallery}>
-                <button
-                  type="button"
-                  className={styles.thumb}
-                  data-active={draft.imageId === undefined}
-                  onClick={() => set({ imageId: undefined })}
-                  data-testid="invitation-image-auto"
-                >
-                  <span className={styles.thumbPic} style={{ background: inv.image.scene }} />
-                  Automatic
-                </button>
-                {orderedGallery(facts.region, facts.activityType, gallery).map((img) => {
-                  const file = galleryImageUrl(img);
-                  return (
+            <div className={styles.panel}>
+              {tab === "design" && (
+                <div className={styles.grid4}>
+                  {TEMPLATES.map((t) => (
                     <button
-                      key={img.id}
+                      key={t.id}
                       type="button"
-                      className={styles.thumb}
-                      data-active={draft.imageId === img.id}
-                      aria-pressed={draft.imageId === img.id}
-                      onClick={() => set({ imageId: img.id })}
-                      data-testid={`invitation-image-${img.id}`}
+                      className={styles.chip}
+                      data-active={inv.template.id === t.id}
+                      aria-pressed={inv.template.id === t.id}
+                      onClick={() => set({ template: t.id })}
+                      data-testid={`invitation-template-${t.id}`}
                     >
                       <span
-                        className={styles.thumbPic}
-                        style={{
-                          background: file ? `center/cover url(${file}), ${img.scene}` : img.scene,
-                        }}
+                        className={styles.swatch}
+                        style={{ background: t.scrim, backgroundColor: t.accent }}
                       />
-                      {he ? img.he : img.en}
+                      {he ? t.he : t.en}
                     </button>
-                  );
-                })}
-              </div>
-              <p className="muted" style={{ fontSize: "0.8rem" }}>
-                {gallery.filter((i) => i.enabled).length} backgrounds — the one for this ride's
-                region is picked for you.
-              </p>
-            </>
-          )}
+                  ))}
+                </div>
+              )}
 
-          {tab === "text" && (
-            <div className="stack">
-              <div className={styles.langRow}>
-                {(["en", "he"] as InvitationLocale[]).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    className={styles.chip}
-                    data-active={inv.locale === l}
-                    aria-pressed={inv.locale === l}
-                    onClick={() => set({ locale: l, headline: undefined, description: undefined })}
-                    data-testid={`invitation-lang-${l}`}
-                  >
-                    {l === "he" ? "עברית" : "English"}
-                  </button>
-                ))}
-              </div>
-              <label className={styles.field}>
-                <span>Headline</span>
-                <input
-                  value={inv.headline}
-                  maxLength={HEADLINE_MAX}
-                  dir={he ? "rtl" : "ltr"}
-                  onChange={(e) => set({ headline: e.target.value || undefined })}
-                  data-testid="invitation-headline-input"
-                />
-              </label>
-              <label className={styles.field}>
-                <span>
-                  Description{" "}
-                  <small>
-                    {inv.description.length}/{DESCRIPTION_MAX}
-                  </small>
-                </span>
-                <textarea
-                  rows={4}
-                  value={inv.description}
-                  maxLength={DESCRIPTION_MAX}
-                  dir={he ? "rtl" : "ltr"}
-                  onChange={(e) => set({ description: e.target.value || undefined })}
-                  data-testid="invitation-description-input"
-                />
-              </label>
-              <button
-                type="button"
-                className="button button--quiet"
-                onClick={regenerate}
-                data-testid="invitation-regenerate"
-              >
-                <RefreshCw width={16} height={16} aria-hidden="true" /> Write another version
-              </button>
-            </div>
-          )}
-        </div>
-
-        {canEdit && (
-          <div className={styles.footer}>
-            <button
-              type="button"
-              className="button button--quiet"
-              disabled={!isCustomized(draft) || busy !== null}
-              onClick={() => {
-                setDraft({});
-                setNote(null);
-              }}
-              data-testid="invitation-reset"
-            >
-              Back to automatic
-            </button>
-            <button
-              type="button"
-              className="button"
-              disabled={!dirty || busy !== null}
-              onClick={save}
-              data-testid="invitation-save"
-            >
-              {busy === "save" ? (
-                "Saving…"
-              ) : dirty ? (
-                "Save design"
-              ) : (
+              {tab === "picture" && (
                 <>
-                  <Check width={16} height={16} aria-hidden="true" /> Saved
+                  <div className={styles.gallery}>
+                    <button
+                      type="button"
+                      className={styles.thumb}
+                      data-active={draft.imageId === undefined}
+                      onClick={() => set({ imageId: undefined })}
+                      data-testid="invitation-image-auto"
+                    >
+                      <span className={styles.thumbPic} style={{ background: inv.image.scene }} />
+                      Automatic
+                    </button>
+                    {orderedGallery(facts.region, facts.activityType, gallery).map((img) => {
+                      const file = galleryImageUrl(img);
+                      return (
+                        <button
+                          key={img.id}
+                          type="button"
+                          className={styles.thumb}
+                          data-active={draft.imageId === img.id}
+                          aria-pressed={draft.imageId === img.id}
+                          onClick={() => set({ imageId: img.id })}
+                          data-testid={`invitation-image-${img.id}`}
+                        >
+                          <span
+                            className={styles.thumbPic}
+                            style={{
+                              background: file
+                                ? `center/cover url(${file}), ${img.scene}`
+                                : img.scene,
+                            }}
+                          />
+                          {he ? img.he : img.en}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="muted" style={{ fontSize: "0.8rem" }}>
+                    {gallery.filter((i) => i.enabled).length} backgrounds — the one for this ride's
+                    region is picked for you.
+                  </p>
                 </>
               )}
-            </button>
-          </div>
+
+              {tab === "text" && (
+                <div className="stack">
+                  <div className={styles.langRow}>
+                    {(["en", "he"] as InvitationLocale[]).map((l) => (
+                      <button
+                        key={l}
+                        type="button"
+                        className={styles.chip}
+                        data-active={inv.locale === l}
+                        aria-pressed={inv.locale === l}
+                        onClick={() =>
+                          set({ locale: l, headline: undefined, description: undefined })
+                        }
+                        data-testid={`invitation-lang-${l}`}
+                      >
+                        {l === "he" ? "עברית" : "English"}
+                      </button>
+                    ))}
+                  </div>
+                  <label className={styles.field}>
+                    <span>Headline</span>
+                    <input
+                      value={inv.headline}
+                      maxLength={HEADLINE_MAX}
+                      dir={he ? "rtl" : "ltr"}
+                      onChange={(e) => set({ headline: e.target.value || undefined })}
+                      data-testid="invitation-headline-input"
+                    />
+                  </label>
+                  <label className={styles.field}>
+                    <span>
+                      Description{" "}
+                      <small>
+                        {inv.description.length}/{DESCRIPTION_MAX}
+                      </small>
+                    </span>
+                    <textarea
+                      rows={4}
+                      value={inv.description}
+                      maxLength={DESCRIPTION_MAX}
+                      dir={he ? "rtl" : "ltr"}
+                      onChange={(e) => set({ description: e.target.value || undefined })}
+                      data-testid="invitation-description-input"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="button button--quiet"
+                    onClick={regenerate}
+                    data-testid="invitation-regenerate"
+                  >
+                    <RefreshCw width={16} height={16} aria-hidden="true" /> Write another version
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {canEdit && (
+              <div className={styles.footer}>
+                <button
+                  type="button"
+                  className="button button--quiet"
+                  disabled={!isCustomized(draft) || busy !== null}
+                  onClick={() => {
+                    setDraft({});
+                    setNote(null);
+                  }}
+                  data-testid="invitation-reset"
+                >
+                  Back to automatic
+                </button>
+                <button
+                  type="button"
+                  className="button"
+                  disabled={!dirty || busy !== null}
+                  onClick={save}
+                  data-testid="invitation-save"
+                >
+                  {busy === "save" ? (
+                    "Saving…"
+                  ) : dirty ? (
+                    "Save design"
+                  ) : (
+                    <>
+                      <Check width={16} height={16} aria-hidden="true" /> Saved
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </>

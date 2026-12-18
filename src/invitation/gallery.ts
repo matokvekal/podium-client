@@ -179,7 +179,9 @@ function score(
   type: string | null | undefined,
 ): number {
   let s = 0;
-  if (region && i.regions.includes(region)) s += 4;
+  if (!region)
+    s += 1; // region unknown: any picture of the right discipline will do
+  else if (i.regions.includes(region)) s += 4;
   else if (i.regions.length === 0)
     s += 1; // a neutral picture beats a wrong region
   else return -1; // names other regions only: never suggested for this ride
@@ -211,9 +213,14 @@ export function autoImage(
   const scored = pool
     .map((i) => [i, score(i, region, rideType)] as const)
     .filter(([, s]) => s >= 0);
+  // Nothing suits this region (or the gallery is empty): the neutral built-in scene, never a
+  // picture of somewhere else.
+  if (scored.length === 0) {
+    return BUILTIN_GALLERY[hash(salt) % BUILTIN_GALLERY.length] as GalleryImage;
+  }
   const best = Math.max(...scored.map(([, s]) => s));
   const top = scored.filter(([, s]) => s === best).map(([i]) => i);
-  return (top[hash(salt) % top.length] ?? pool[0] ?? BUILTIN_GALLERY[0]) as GalleryImage;
+  return top[hash(salt) % top.length] as GalleryImage;
 }
 
 /** Gallery for the picker: best matches for this ride first, then the rest (disabled hidden). */

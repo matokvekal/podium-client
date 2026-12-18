@@ -1,157 +1,154 @@
 {
-  "version": 1,
-  "note": "The invitation background gallery. To add a picture: put <id>.webp (1080x1350, <=250KB) next to this file and add \"file\": \"<id>.webp\" to its entry - or add a whole new entry. No code change or rebuild is needed. Entries without \"file\" paint their gradient \"scene\". Set \"enabled\": false to retire one. regions = keys from src/lib/regions.ts; rideTypes = road|gravel|mtb|running|hiking; an empty list means any.",
   "images": [
     {
-      "id": "jerusalem_road",
-      "he": "כביש בהרי ירושלים",
-      "en": "Road through the Jerusalem hills",
+      "id": "col_jerusalem_hills_road",
+      "he": "ירושלים וההרים · כביש",
+      "en": "Jerusalem Hills · Road",
       "regions": [
-        "jerusalem",
-        "shfela",
-        "south_hebron"
+        "jerusalem"
       ],
       "rideTypes": [
         "road"
       ],
-      "scene": "linear-gradient(170deg,#f6d9a8 0%,#e2a56b 50%,#7d6a4f 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A winding paved road through pale limestone hills near Jerusalem, olive trees, golden morning light. No people, no text, no logos."
+      "file": "col_jerusalem_hills_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 01_jerusalem_hills_road/screen.jpeg (Jerusalem Hills, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "jerusalem_trail",
-      "he": "שביל בהרי ירושלים",
-      "en": "Trail in the Jerusalem hills",
+      "id": "col_jerusalem_hills_mtb",
+      "he": "ירושלים וההרים · שטח / גראבל",
+      "en": "Jerusalem Hills · MTB / Gravel",
       "regions": [
-        "jerusalem",
-        "shfela"
+        "jerusalem"
       ],
       "rideTypes": [
         "mtb",
         "gravel"
       ],
-      "scene": "linear-gradient(170deg,#efd9b5 0%,#b98a55 50%,#5b4a35 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A rocky singletrack between terraces and pine trees in the Jerusalem hills, warm light. No people, no text, no logos."
+      "file": "col_jerusalem_hills_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 02_jerusalem_hills_mtb_gravel/screen.jpeg (Jerusalem Hills, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "judean_foothills",
-      "he": "שפלת יהודה",
-      "en": "Judean foothills",
+      "id": "col_judean_lowlands_road",
+      "he": "שפלת יהודה · כביש",
+      "en": "Judean Lowlands · Road",
       "regions": [
         "shfela",
         "south_hebron"
       ],
       "rideTypes": [
-        "road",
-        "gravel"
+        "road"
       ],
-      "scene": "linear-gradient(170deg,#f3e3a8 0%,#c8a45a 50%,#6f5b34 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. Rolling Judean foothills with almond orchards and a quiet country road. No people, no text, no logos."
+      "file": "col_judean_lowlands_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 03_judean_lowlands_road/screen.jpeg (Judean Lowlands, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "galilee_green",
-      "he": "גליל ירוק",
-      "en": "Green Galilee",
+      "id": "col_judean_lowlands_mtb",
+      "he": "שפלת יהודה · שטח / גראבל",
+      "en": "Judean Lowlands · MTB / Gravel",
       "regions": [
-        "upper_galilee",
-        "lower_galilee",
-        "western_galilee",
-        "north"
+        "shfela",
+        "south_hebron"
+      ],
+      "rideTypes": [
+        "mtb",
+        "gravel"
+      ],
+      "file": "col_judean_lowlands_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 04_judean_lowlands_mtb_gravel/screen.jpeg (Judean Lowlands, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
+    },
+    {
+      "id": "col_beit_guvrin_road",
+      "he": "בית גוברין · כביש",
+      "en": "Beit Guvrin · Road",
+      "regions": [
+        "shfela",
+        "south_hebron"
       ],
       "rideTypes": [
         "road"
       ],
-      "scene": "linear-gradient(170deg,#cfe8b0 0%,#6fae6a 50%,#2f5d46 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. Green rolling Galilee hills, oak woodland and wildflowers, a quiet road, soft mist. No people, no text, no logos."
+      "file": "col_beit_guvrin_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 05_beit_guvrin_road/screen.jpeg (Beit Guvrin, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "galilee_singletrack",
-      "he": "סינגל בגליל",
-      "en": "Galilee singletrack",
+      "id": "col_beit_guvrin_mtb",
+      "he": "בית גוברין · שטח / גראבל",
+      "en": "Beit Guvrin · MTB / Gravel",
       "regions": [
-        "upper_galilee",
-        "lower_galilee",
-        "north"
+        "shfela",
+        "south_hebron"
       ],
       "rideTypes": [
-        "mtb"
-      ],
-      "scene": "linear-gradient(170deg,#bfe0a8 0%,#4f9a5b 50%,#1f4a38 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A narrow singletrack through Galilee oak woodland, dappled light, rocky outcrops. No people, no text, no logos."
-    },
-    {
-      "id": "galilee_gravel",
-      "he": "דרכי עפר בגליל",
-      "en": "Galilee gravel tracks",
-      "regions": [
-        "lower_galilee",
-        "western_galilee",
-        "north"
-      ],
-      "rideTypes": [
+        "mtb",
         "gravel"
       ],
-      "scene": "linear-gradient(170deg,#e4e8b0 0%,#9bb36a 50%,#4a5d36 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A gravel track across Galilee farmland and orchards, big sky. No people, no text, no logos."
+      "file": "col_beit_guvrin_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 06_beit_guvrin_mtb_gravel/screen.jpeg (Beit Guvrin, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "upper_galilee_peaks",
-      "he": "הרי הגליל העליון",
-      "en": "Upper Galilee peaks",
+      "id": "col_coastal_plain_road",
+      "he": "מישור החוף · כביש",
+      "en": "Coastal Plain · Road",
       "regions": [
-        "upper_galilee"
+        "center",
+        "sharon"
       ],
       "rideTypes": [
-        "road",
-        "mtb"
+        "road"
       ],
-      "scene": "linear-gradient(170deg,#dbe8d0 0%,#7fa68a 50%,#34503f 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. High green ridges of the Upper Galilee with distant Mount Hermon. No people, no text, no logos."
+      "file": "col_coastal_plain_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 07_coastal_plain_road/screen.jpeg (Coastal Plain, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "western_galilee_coast",
-      "he": "הגליל המערבי והחוף",
-      "en": "Western Galilee & coast",
+      "id": "col_coastal_plain_mtb",
+      "he": "מישור החוף · שטח / גראבל",
+      "en": "Coastal Plain · MTB / Gravel",
       "regions": [
-        "western_galilee"
+        "center",
+        "sharon"
       ],
       "rideTypes": [
-        "road",
+        "mtb",
         "gravel"
       ],
-      "scene": "linear-gradient(170deg,#bfe3f2 0%,#7fb8a0 50%,#2f6d5a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. Western Galilee hills sloping to the Mediterranean, banana and olive groves. No people, no text, no logos."
+      "file": "col_coastal_plain_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 08_coastal_plain_mtb_gravel/screen.jpeg (Coastal Plain, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "golan_meadow",
-      "he": "רמת הגולן",
-      "en": "Golan heights",
+      "id": "col_haifa_mount_carmel_road",
+      "he": "חיפה והכרמל · כביש",
+      "en": "Haifa & Mount Carmel · Road",
       "regions": [
-        "golan"
+        "carmel"
       ],
       "rideTypes": [
-        "road",
-        "gravel"
+        "road"
       ],
-      "scene": "linear-gradient(170deg,#dfe9c2 0%,#9db36a 50%,#4d5d3a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. Open Golan basalt meadows with distant Hermon, spring grass, dramatic sky. No people, no text, no logos."
+      "file": "col_haifa_mount_carmel_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 09_haifa_mount_carmel_road/screen.jpeg (Haifa & Mount Carmel, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "golan_trail",
-      "he": "שביל בגולן",
-      "en": "Golan trail",
-      "regions": [
-        "golan"
-      ],
-      "rideTypes": [
-        "mtb"
-      ],
-      "scene": "linear-gradient(170deg,#d6dcb8 0%,#8a9a5a 50%,#3e4a2e 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A basalt-stone singletrack across the Golan plateau, wildflowers. No people, no text, no logos."
-    },
-    {
-      "id": "carmel_forest",
-      "he": "יער הכרמל",
-      "en": "Carmel forest",
+      "id": "col_haifa_mount_carmel_mtb",
+      "he": "חיפה והכרמל · שטח / גראבל",
+      "en": "Haifa & Mount Carmel · MTB / Gravel",
       "regions": [
         "carmel"
       ],
@@ -159,115 +156,94 @@
         "mtb",
         "gravel"
       ],
-      "scene": "linear-gradient(170deg,#c9e3c1 0%,#4f8a5b 50%,#1f3d33 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A pine forest trail on Mount Carmel, sunlight through the canopy, red earth. No people, no text, no logos."
+      "file": "col_haifa_mount_carmel_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 10_haifa_mount_carmel_mtb_gravel/screen.jpeg (Haifa & Mount Carmel, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "carmel_road",
-      "he": "כביש הכרמל",
-      "en": "Carmel road",
+      "id": "col_golan_heights_road",
+      "he": "רמת הגולן · כביש",
+      "en": "Golan Heights · Road",
       "regions": [
-        "carmel",
-        "sharon"
-      ],
-      "rideTypes": [
-        "road"
-      ],
-      "scene": "linear-gradient(170deg,#cfe6d4 0%,#6aa58a 50%,#285a4a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A road climbing Mount Carmel with the sea far below. No people, no text, no logos."
-    },
-    {
-      "id": "menashe_heights",
-      "he": "רמות מנשה",
-      "en": "Menashe Heights",
-      "regions": [
-        "carmel",
-        "sharon"
-      ],
-      "rideTypes": [
-        "gravel",
-        "mtb"
-      ],
-      "scene": "linear-gradient(170deg,#d9e8b8 0%,#86a85e 50%,#3a5a2c 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A forest dirt road on the Menashe Heights, pines and cyclamen. No people, no text, no logos."
-    },
-    {
-      "id": "gilboa_valley",
-      "he": "הגלבוע והעמקים",
-      "en": "Gilboa & the valleys",
-      "regions": [
-        "gilboa_valleys"
-      ],
-      "rideTypes": [
-        "road",
-        "gravel"
-      ],
-      "scene": "linear-gradient(170deg,#f3e3a8 0%,#b9c06a 50%,#5f7a45 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. Patchwork fields of the Jezreel valley under a ridge, red anemones, morning mist. No people, no text, no logos."
-    },
-    {
-      "id": "gilboa_ridge",
-      "he": "רכס הגלבוע",
-      "en": "Gilboa ridge",
-      "regions": [
-        "gilboa_valleys"
-      ],
-      "rideTypes": [
-        "mtb"
-      ],
-      "scene": "linear-gradient(170deg,#e8dca0 0%,#a8b060 50%,#4d6638 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A rocky ridge singletrack above the Jezreel valley in spring. No people, no text, no logos."
-    },
-    {
-      "id": "jordan_valley_dawn",
-      "he": "בקעת הירדן",
-      "en": "Jordan Valley dawn",
-      "regions": [
-        "jordan_valley"
-      ],
-      "rideTypes": [
-        "road",
-        "gravel"
-      ],
-      "scene": "linear-gradient(170deg,#fbd8a8 0%,#d9a05a 50%,#6a5a3a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. Flat green Jordan Valley fields at dawn with palm groves. No people, no text, no logos."
-    },
-    {
-      "id": "sea_of_galilee",
-      "he": "כנרת",
-      "en": "Sea of Galilee",
-      "regions": [
-        "lower_galilee",
-        "jordan_valley",
         "golan"
       ],
       "rideTypes": [
         "road"
       ],
-      "scene": "linear-gradient(170deg,#cbe6f5 0%,#6fb0cf 50%,#2a5f80 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A lakeside road beside the Sea of Galilee, calm water, morning light. No people, no text, no logos."
+      "file": "col_golan_heights_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 11_golan_heights_road/screen.jpeg (Golan Heights, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "negev_dunes",
-      "he": "מדבר הנגב",
-      "en": "Negev desert",
+      "id": "col_golan_heights_mtb",
+      "he": "רמת הגולן · שטח / גראבל",
+      "en": "Golan Heights · MTB / Gravel",
       "regions": [
-        "negev",
-        "arava"
+        "golan"
       ],
       "rideTypes": [
-        "road",
+        "mtb",
         "gravel"
       ],
-      "scene": "linear-gradient(170deg,#f8d7a0 0%,#e0905a 50%,#8c4f3a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A long straight desert road through the Negev at sunrise, ochre rock. No people, no text, no logos."
+      "file": "col_golan_heights_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 12_golan_heights_mtb_gravel/screen.jpeg (Golan Heights, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "negev_canyon",
-      "he": "קניון בנגב",
-      "en": "Negev canyon",
+      "id": "col_jordan_valley_road",
+      "he": "בקעת הירדן · כביש",
+      "en": "Jordan Valley · Road",
       "regions": [
-        "negev",
+        "jordan_valley"
+      ],
+      "rideTypes": [
+        "road"
+      ],
+      "file": "col_jordan_valley_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 13_jordan_valley_road/screen.jpeg (Jordan Valley, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
+    },
+    {
+      "id": "col_jordan_valley_mtb",
+      "he": "בקעת הירדן · שטח / גראבל",
+      "en": "Jordan Valley · MTB / Gravel",
+      "regions": [
+        "jordan_valley"
+      ],
+      "rideTypes": [
+        "mtb",
+        "gravel"
+      ],
+      "file": "col_jordan_valley_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 14_jordan_valley_mtb_gravel/screen.jpeg (Jordan Valley, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
+    },
+    {
+      "id": "col_eilat_arava_road",
+      "he": "אילת והערבה · כביש",
+      "en": "Eilat & Arava · Road",
+      "regions": [
+        "arava",
+        "eilat"
+      ],
+      "rideTypes": [
+        "road"
+      ],
+      "file": "col_eilat_arava_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 15_eilat_arava_road/screen.jpeg (Eilat & Arava, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
+    },
+    {
+      "id": "col_eilat_arava_mtb",
+      "he": "אילת והערבה · שטח / גראבל",
+      "en": "Eilat & Arava · MTB / Gravel",
+      "regions": [
         "arava",
         "eilat"
       ],
@@ -275,236 +251,235 @@
         "mtb",
         "gravel"
       ],
-      "scene": "linear-gradient(170deg,#f5cf98 0%,#d98050 50%,#7a3f30 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A dirt track along a Negev canyon rim, long shadows, ochre rock. No people, no text, no logos."
+      "file": "col_eilat_arava_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 16_eilat_arava_mtb_gravel/screen.jpeg (Eilat & Arava, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "makhtesh_ramon",
-      "he": "המכתש",
-      "en": "The Crater (Makhtesh)",
-      "regions": [
-        "negev"
-      ],
-      "rideTypes": [
-        "road",
-        "mtb"
-      ],
-      "scene": "linear-gradient(170deg,#f2d2a4 0%,#c9805a 50%,#5c3a3a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. The edge of Makhtesh Ramon at golden hour, layered colorful rock. No people, no text, no logos."
-    },
-    {
-      "id": "arava_sunrise",
-      "he": "הערבה",
-      "en": "Arava sunrise",
-      "regions": [
-        "arava"
-      ],
-      "rideTypes": [
-        "road",
-        "gravel"
-      ],
-      "scene": "linear-gradient(170deg,#fbd0a0 0%,#e8907a 50%,#7a4a5a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. The Arava rift valley at sunrise, acacia trees and red mountains. No people, no text, no logos."
-    },
-    {
-      "id": "eilat_mountains",
-      "he": "הרי אילת",
-      "en": "Eilat mountains",
-      "regions": [
-        "eilat"
-      ],
-      "rideTypes": [
-        "road",
-        "mtb"
-      ],
-      "scene": "linear-gradient(170deg,#f6c9a0 0%,#d77a5a 50%,#6b3a3a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. Red granite Eilat mountains over the Red Sea, bright light. No people, no text, no logos."
-    },
-    {
-      "id": "dead_sea_dawn",
-      "he": "ים המלח",
-      "en": "Dead Sea dawn",
+      "id": "col_dead_sea_road",
+      "he": "ים המלח · כביש",
+      "en": "Dead Sea · Road",
       "regions": [
         "dead_sea"
       ],
       "rideTypes": [
-        "road",
-        "gravel"
+        "road"
       ],
-      "scene": "linear-gradient(170deg,#fbd3b0 0%,#e8907a 50%,#4d6a8a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. The Dead Sea shoreline at dawn, salt shapes, pink sky, mountains of Jordan beyond. No people, no text, no logos."
+      "file": "col_dead_sea_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 17_dead_sea_road/screen.jpeg (Dead Sea, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "judean_desert",
-      "he": "מדבר יהודה",
-      "en": "Judean desert",
+      "id": "col_dead_sea_mtb",
+      "he": "ים המלח · שטח / גראבל",
+      "en": "Dead Sea · MTB / Gravel",
       "regions": [
-        "dead_sea",
-        "jerusalem"
+        "dead_sea"
       ],
       "rideTypes": [
         "mtb",
         "gravel"
       ],
-      "scene": "linear-gradient(170deg,#f1d7a8 0%,#c8955a 50%,#6b4a36 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A dirt track through the Judean desert, wadi walls, hard light. No people, no text, no logos."
+      "file": "col_dead_sea_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 18_dead_sea_mtb_gravel/screen.jpeg (Dead Sea, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "coastal_road",
-      "he": "כביש החוף",
-      "en": "Coastal road",
+      "id": "col_metzoke_dragot_road",
+      "he": "מצוק דרגות · כביש",
+      "en": "Metzoke Dragot · Road",
       "regions": [
-        "center",
-        "sharon"
+        "dead_sea"
       ],
       "rideTypes": [
         "road"
       ],
-      "scene": "linear-gradient(170deg,#bfe3f2 0%,#6fb0cf 50%,#2f6d8f 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A quiet coastal road beside the Mediterranean, dunes, bright morning. No people, no text, no logos."
+      "file": "col_metzoke_dragot_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 19_metzoke_dragot_road/screen.jpeg (Metzoke Dragot, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "sharon_orchards",
-      "he": "פרדסי השרון",
-      "en": "Sharon orchards",
+      "id": "col_metzoke_dragot_mtb",
+      "he": "מצוק דרגות · שטח / גראבל",
+      "en": "Metzoke Dragot · MTB / Gravel",
       "regions": [
-        "sharon",
-        "center"
-      ],
-      "rideTypes": [
-        "road",
-        "gravel"
-      ],
-      "scene": "linear-gradient(170deg,#fde7a8 0%,#e8b458 50%,#7a8a3a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. Citrus groves and flat country lanes of the Sharon plain, warm light. No people, no text, no logos."
-    },
-    {
-      "id": "coastal_dunes_trail",
-      "he": "שביל חולות",
-      "en": "Coastal dunes trail",
-      "regions": [
-        "center",
-        "sharon"
+        "dead_sea"
       ],
       "rideTypes": [
         "mtb",
         "gravel"
       ],
-      "scene": "linear-gradient(170deg,#fbe3b8 0%,#d9b06a 50%,#5a7a8a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A sandy kurkar trail among coastal dunes and acacia, sea beyond. No people, no text, no logos."
+      "file": "col_metzoke_dragot_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 20_metzoke_dragot_mtb_gravel/screen.jpeg (Metzoke Dragot, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "golden_hour",
-      "he": "שעת זהב",
-      "en": "Golden hour",
-      "regions": [],
-      "rideTypes": [
-        "road",
-        "gravel",
-        "mtb"
+      "id": "col_mount_gilboa_road",
+      "he": "הר הגלבוע · כביש",
+      "en": "Mount Gilboa · Road",
+      "regions": [
+        "gilboa_valleys"
       ],
-      "scene": "linear-gradient(170deg,#ffe3a3 0%,#f5a65b 50%,#b4573a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. An empty country road at golden hour, warm light, long shadows. No people, no text, no logos."
-    },
-    {
-      "id": "peloton_dawn",
-      "he": "פלוטון עם שחר",
-      "en": "Peloton at dawn",
-      "regions": [],
       "rideTypes": [
         "road"
       ],
-      "scene": "linear-gradient(170deg,#c9d6ee 0%,#6b86b8 50%,#27395e 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. Abstract silhouettes of a cycling group on a ridge at dawn, blue hour, no faces. No people, no text, no logos."
+      "file": "col_mount_gilboa_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 21_mount_gilboa_road/screen.jpeg (Mount Gilboa, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "mountain_pass",
-      "he": "מעבר הרים",
-      "en": "Mountain pass",
-      "regions": [],
-      "rideTypes": [
-        "road"
+      "id": "col_mount_gilboa_mtb",
+      "he": "הר הגלבוע · שטח / גראבל",
+      "en": "Mount Gilboa · MTB / Gravel",
+      "regions": [
+        "gilboa_valleys"
       ],
-      "scene": "linear-gradient(170deg,#dde6ee 0%,#8aa0b8 50%,#3b4a5e 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A switchback mountain road climbing into cloud, alpine light. No people, no text, no logos."
-    },
-    {
-      "id": "forest_trail",
-      "he": "שביל ביער",
-      "en": "Forest trail",
-      "regions": [],
       "rideTypes": [
-        "mtb"
-      ],
-      "scene": "linear-gradient(170deg,#cfe3c0 0%,#5f9a5a 50%,#233f2c 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A fast forest singletrack with sunbeams, moss and roots. No people, no text, no logos."
-    },
-    {
-      "id": "gravel_horizon",
-      "he": "אופק עפר",
-      "en": "Gravel horizon",
-      "regions": [],
-      "rideTypes": [
-        "gravel"
-      ],
-      "scene": "linear-gradient(170deg,#f1e0b0 0%,#c9a86a 50%,#5a4a36 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A long gravel road to the horizon through dry fields, big sky. No people, no text, no logos."
-    },
-    {
-      "id": "night_ride",
-      "he": "רכיבת לילה",
-      "en": "Night ride",
-      "regions": [],
-      "rideTypes": [
-        "road",
         "mtb",
         "gravel"
       ],
-      "scene": "linear-gradient(170deg,#3b3a6b 0%,#1d1f45 50%,#0a0b1d 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A road lit by bike lights under a starry sky, deep blue. No people, no text, no logos."
+      "file": "col_mount_gilboa_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 22_mount_gilboa_mtb_gravel/screen.jpeg (Mount Gilboa, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "jerusalem_stone_morning",
-      "he": "ירושלים באור בוקר",
-      "en": "Jerusalem morning light",
+      "id": "col_mount_hermon_road",
+      "he": "הר החרמון · כביש",
+      "en": "Mount Hermon · Road",
       "regions": [
-        "jerusalem"
+        "golan",
+        "north"
       ],
       "rideTypes": [
         "road"
       ],
-      "scene": "linear-gradient(170deg,#fde6c0 0%,#e8b07a 50%,#8a6a55 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A road at the edge of Jerusalem with pale stone buildings in soft morning light. No people, no text, no logos."
+      "file": "col_mount_hermon_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 23_mount_hermon_road/screen.jpeg (Mount Hermon, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     },
     {
-      "id": "jerusalem_forest",
-      "he": "יער ירושלים",
-      "en": "Jerusalem forest",
+      "id": "col_mount_hermon_mtb",
+      "he": "הר החרמון · שטח / גראבל",
+      "en": "Mount Hermon · MTB / Gravel",
       "regions": [
-        "jerusalem"
+        "golan",
+        "north"
       ],
       "rideTypes": [
-        "road",
-        "gravel",
-        "mtb"
-      ],
-      "scene": "linear-gradient(170deg,#d8e8c0 0%,#7fa05a 50%,#34502f 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A pine-forest path in the Jerusalem hills, sunbeams through trees. No people, no text, no logos."
-    },
-    {
-      "id": "negev_ridge_road",
-      "he": "כביש רכס בנגב",
-      "en": "Negev ridge road",
-      "regions": [
-        "negev",
-        "arava"
-      ],
-      "rideTypes": [
-        "road",
+        "mtb",
         "gravel"
       ],
-      "scene": "linear-gradient(170deg,#f9dba8 0%,#d9905a 50%,#7a4a3a 100%)",
-      "prompt": "Portrait 4:5, 1080x1350. A road over a Negev ridge at sunrise, layered desert hills. No people, no text, no logos."
+      "file": "col_mount_hermon_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 24_mount_hermon_mtb_gravel/screen.jpeg (Mount Hermon, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
+    },
+    {
+      "id": "col_upper_galilee_road",
+      "he": "הגליל העליון · כביש",
+      "en": "Upper Galilee · Road",
+      "regions": [
+        "upper_galilee",
+        "north",
+        "western_galilee"
+      ],
+      "rideTypes": [
+        "road"
+      ],
+      "file": "col_upper_galilee_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 25_upper_galilee_road/screen.jpeg (Upper Galilee, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
+    },
+    {
+      "id": "col_upper_galilee_mtb",
+      "he": "הגליל העליון · שטח / גראבל",
+      "en": "Upper Galilee · MTB / Gravel",
+      "regions": [
+        "upper_galilee",
+        "north",
+        "western_galilee"
+      ],
+      "rideTypes": [
+        "mtb",
+        "gravel"
+      ],
+      "file": "col_upper_galilee_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 26_upper_galilee_mtb_gravel/screen.jpeg (Upper Galilee, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
+    },
+    {
+      "id": "col_sea_of_galilee_road",
+      "he": "הכינרת · כביש",
+      "en": "Sea of Galilee · Road",
+      "regions": [
+        "lower_galilee",
+        "jordan_valley"
+      ],
+      "rideTypes": [
+        "road"
+      ],
+      "file": "col_sea_of_galilee_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 27_sea_of_galilee_road/screen.jpeg (Sea of Galilee, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
+    },
+    {
+      "id": "col_sea_of_galilee_mtb",
+      "he": "הכינרת · שטח / גראבל",
+      "en": "Sea of Galilee · MTB / Gravel",
+      "regions": [
+        "lower_galilee",
+        "jordan_valley"
+      ],
+      "rideTypes": [
+        "mtb",
+        "gravel"
+      ],
+      "file": "col_sea_of_galilee_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 28_sea_of_galilee_mtb_gravel/screen.jpeg (Sea of Galilee, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
+    },
+    {
+      "id": "col_negev_ramon_crater_road",
+      "he": "הנגב ומכתש רמון · כביש",
+      "en": "Negev & Ramon Crater · Road",
+      "regions": [
+        "negev"
+      ],
+      "rideTypes": [
+        "road"
+      ],
+      "file": "col_negev_ramon_crater_road.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 29_negev_ramon_crater_road/screen.jpeg (Negev & Ramon Crater, road); 3:4 portrait, sunlit, no text.",
+      "enabled": true
+    },
+    {
+      "id": "col_negev_ramon_crater_mtb",
+      "he": "הנגב ומכתש רמון · שטח / גראבל",
+      "en": "Negev & Ramon Crater · MTB / Gravel",
+      "regions": [
+        "negev"
+      ],
+      "rideTypes": [
+        "mtb",
+        "gravel"
+      ],
+      "file": "col_negev_ramon_crater_mtb.jpg",
+      "scene": "linear-gradient(170deg,#cfe3f7 0%,#9fc2e6 45%,#6f8f5a 100%)",
+      "prompt": "Stitch export 30_negev_ramon_crater_mtb_gravel/screen.jpeg (Negev & Ramon Crater, MTB / gravel); 3:4 portrait, sunlit, no text.",
+      "enabled": true
     }
   ]
 }

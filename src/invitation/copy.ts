@@ -7,7 +7,7 @@
  */
 
 import { IL_REGIONS } from "../lib/regions";
-import type { InvitationFacts, InvitationLocale } from "./types";
+import type { InvitationFacts, InvitationLocale, TemplateId } from "./types";
 import { DESCRIPTION_MAX, HEADLINE_MAX } from "./types";
 
 export interface GeneratedText {
@@ -118,11 +118,92 @@ function clip(text: string, max: number): string {
   return `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
+/**
+ * The automatic wording (seed 0) follows the approved Stitch invitations: "THE <REGION>
+ * EXPERIENCE" over "<n> kilometers of breathtaking <region> scenery and <m> meters of climbing
+ * towards unforgettable views." Numbers appear only when the ride has them.
+ */
+/** Names as the approved designs write them ("The Jerusalem Hills Experience"). */
+const PLACE_EN: Record<string, string> = {
+  jerusalem: "Jerusalem Hills",
+  carmel: "Mount Carmel",
+  gilboa_valleys: "Gilboa",
+};
+
+function stitchText(
+  facts: InvitationFacts,
+  l: InvitationLocale,
+  template: TemplateId,
+): GeneratedText {
+  const km = facts.distanceKm != null && facts.distanceKm > 0 ? Math.round(facts.distanceKm) : null;
+  const up =
+    facts.elevationGain != null && facts.elevationGain > 0 ? Math.round(facts.elevationGain) : null;
+  const region = facts.region ? IL_REGIONS.find((x) => x.key === facts.region) : null;
+  const place = region ? (l === "he" ? region.he : (PLACE_EN[region.key] ?? region.en)) : null;
+  const he = l === "he";
+  const headline = place
+    ? he
+      ? `חוויית ${place}`
+      : `The ${place} Experience`
+    : facts.name.trim() || (he ? "רכיבה משותפת" : "The Ride Experience");
+  let description: string;
+  const fmt = (n: number) => n.toLocaleString("en-US");
+  // Each approved template carries its own story line when the ride has both numbers.
+  if (km && up && template !== "italian_escape") {
+    const u = fmt(up);
+    if (he)
+      description =
+        template === "golden_morning"
+          ? `בוקר בלתי נשכח על הכביש — ${km} ק״מ של טיפוסי הרים מתפתלים, ${u} מטר של אופק זהוב וחברה מעולה.`
+          : template === "grand_invitation"
+            ? `${km} ק״מ בין רכסים שטופי שמש, כרמים ודרכי הרים פתוחות — ${u} מטר טיפוס אל זיכרונות יוצאי דופן.`
+            : `דרכים יפות. חברה מעולה. זיכרונות יוצאי דופן — ${km} ק״מ ו-${u} מטר של טיפוסי הרים שטופי שמש.`;
+    else
+      description =
+        template === "golden_morning"
+          ? `An unforgettable morning on the road — ${km} kilometers of winding mountain climbs, ${u} meters of golden horizon, and great company.`
+          : template === "grand_invitation"
+            ? `${km} kilometers between sunlit ridges, vineyards, and open mountain roads — ${u} meters of climbing towards extraordinary memories.`
+            : `Beautiful roads. Great company. Extraordinary memories — ${km} kilometers and ${u} meters of sunlit mountain climbs.`;
+    return {
+      headline: clip(headline, HEADLINE_MAX),
+      description: clip(description, DESCRIPTION_MAX),
+    };
+  }
+  if (he) {
+    const scenery = place ? `נופי ${place} עוצרי נשימה` : "נופים עוצרי נשימה";
+    description =
+      km && up
+        ? `${km} ק״מ של ${scenery} ו-${up.toLocaleString("en-US")} מטר טיפוס אל רגעים בלתי נשכחים.`
+        : km
+          ? `${km} ק״מ של ${scenery} אל רגעים בלתי נשכחים.`
+          : up
+            ? `${up.toLocaleString("en-US")} מטר טיפוס אל נופים בלתי נשכחים.`
+            : "דרכים יפות. חברה מעולה. זיכרונות יוצאי דופן.";
+  } else {
+    const scenery = place ? `breathtaking ${place} scenery` : "breathtaking scenery";
+    description =
+      km && up
+        ? `${km} kilometers of ${scenery} and ${up.toLocaleString("en-US")} meters of climbing towards unforgettable views.`
+        : km
+          ? `${km} kilometers of ${scenery} towards unforgettable views.`
+          : up
+            ? `${up.toLocaleString("en-US")} meters of climbing towards unforgettable views.`
+            : "Beautiful roads. Great company. Extraordinary memories.";
+  }
+  return {
+    headline: clip(headline, HEADLINE_MAX),
+    description: clip(description, DESCRIPTION_MAX),
+  };
+}
+
 export function generateText(
   facts: InvitationFacts,
   locale: InvitationLocale,
   seed = 0,
+  template: TemplateId = "italian_escape",
 ): GeneratedText {
+  if (seed === 0) return stitchText(facts, locale, template);
   const slot = slotOf(facts.startsAt);
   const headline = pick(HEADLINES[locale][slot], seed, 0);
   const dist = distanceBit(locale, facts);

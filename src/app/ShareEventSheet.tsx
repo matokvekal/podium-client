@@ -42,12 +42,8 @@
 import { Bike, Check, Copy, Layers, Link2, Share2, X } from "lucide-react";
 import QRCode from "qrcode";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Palette } from "lucide-react";
-import { InvitationCard } from "../invitation/InvitationCard";
-import { invitationFacts, type InvitationSource } from "../invitation/facts";
 import { savedInvitationFor } from "../invitation/api";
-import { useGallery } from "../invitation/useGallery";
-import { resolveInvitation } from "../invitation/resolve";
+import { type InvitationSource, invitationFacts } from "../invitation/facts";
 import type { InvitationConfig } from "../invitation/types";
 import { config } from "../lib/config";
 import { shareLinkPath } from "../lib/link-group";
@@ -96,8 +92,10 @@ export function ShareEventSheet({
   invitation,
   onClose,
 }: ShareEventSheetProps) {
-  const [designerOpen, setDesignerOpen] = useState(false);
-  const gallery = useGallery();
+  // The graphical invitation IS the share flow: opening SHARE on a ride that can build one
+  // goes straight to its preview with the share action in reach — no extra tap, nothing to set
+  // up. The classic sheet (QR, copy link, text-only share) is one tap away, never the default.
+  const [showClassic, setShowClassic] = useState(!invitation);
   const [savedInvitation, setSavedInvitation] = useState<InvitationConfig | null>(
     invitation ? savedInvitationFor(invitation.ride.id, invitation.ride.invitationConfig) : null,
   );
@@ -203,13 +201,34 @@ export function ShareEventSheet({
     });
   }
 
+  if (invitation && !showClassic) {
+    return (
+      <Suspense fallback={null}>
+        <InvitationDesigner
+          eventId={invitation.ride.id}
+          facts={invitationFacts(invitation.ride)}
+          saved={savedInvitation}
+          canEdit={invitation.canEdit}
+          url={joinUrl}
+          onSaved={setSavedInvitation}
+          onMore={() => setShowClassic(true)}
+          onClose={onClose}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <>
       <div className={styles.sheetOverlay} onClick={onClose} aria-hidden="true" />
       <div className={`${styles.sheet} ${styles.sheetOpen}`}>
         <div className={styles.sheetHeader}>
           <h2 style={{ margin: 0 }}>
-            {connected ? (isGroup ? `Share ${rideCount} rides` : `Share ${eventName}`) : "Share event"}
+            {connected
+              ? isGroup
+                ? `Share ${rideCount} rides`
+                : `Share ${eventName}`
+              : "Share event"}
           </h2>
           <button
             type="button"
@@ -257,25 +276,6 @@ export function ShareEventSheet({
                   ? `Riders open one link, see all ${rideCount} rides and choose the one they're riding.`
                   : `Riders go straight to ${eventName} — nothing to choose.`}
               </p>
-            </div>
-          )}
-
-          {invitation && !isGroup && (
-            <div className={styles.invitationBlock} data-testid="share-invitation">
-              <div className={styles.invitationThumb}>
-                <InvitationCard
-                  inv={resolveInvitation(invitationFacts(invitation.ride), savedInvitation, gallery)}
-                />
-              </div>
-              <button
-                type="button"
-                className="button"
-                onClick={() => setDesignerOpen(true)}
-                data-testid="share-invitation-open"
-              >
-                <Palette width={16} height={16} aria-hidden="true" style={{ marginRight: 6 }} />
-                {invitation.canEdit ? "Design & share invitation" : "Share invitation picture"}
-              </button>
             </div>
           )}
 
@@ -350,19 +350,6 @@ export function ShareEventSheet({
           </p>
         </div>
       </div>
-      {designerOpen && invitation && (
-        <Suspense fallback={null}>
-          <InvitationDesigner
-            eventId={invitation.ride.id}
-            facts={invitationFacts(invitation.ride)}
-            saved={savedInvitation}
-            canEdit={invitation.canEdit}
-            url={joinUrl}
-            onSaved={setSavedInvitation}
-            onClose={() => setDesignerOpen(false)}
-          />
-        </Suspense>
-      )}
     </>
   );
 }

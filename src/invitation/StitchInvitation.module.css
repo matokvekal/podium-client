@@ -1,0 +1,554 @@
+/*
+ * The four approved Stitch invitation templates, ported 1:1 from
+ *   UI-UX/V12-26/stitch_el_nino_cycling_invitation_studio/{1_italian_escape,2_golden_morning,
+ *   3_grand_invitation,4_the_experience}_1080_1350/code.html
+ * Every Tailwind utility in those files is written out here with the same pixel value, colour
+ * token and font role. The canvas is a fixed 1080 × 1350 (4:5); the preview scales it with a
+ * transform and the shared PNG is rasterised from this very DOM, so the two can't differ.
+ *
+ * Tokens (el_nino_design_system.md): champagne-gold #B69158, secondary #76592D, primary #16120C,
+ * surface #FFF8F3, on-surface #201B12, on-surface-variant #4C463F, outline-variant #CEC5BC,
+ * dark-secondary #E7C08B. Fonts: display = Playfair Display, label/body = Raleway,
+ * mono = Source Code Pro; Hebrew falls back to Heebo (the handover's pairing).
+ */
+
+.root {
+  --gold: #b69158;
+  --secondary: #76592d;
+  --on-secondary: #ffffff;
+  --primary: #16120c;
+  --surface: #fff8f3;
+  --ink: #201b12;
+  --ink-variant: #4c463f;
+  --outline-variant: #cec5bc;
+  --dark-secondary: #e7c08b;
+  --surface-low: #fef2e3;
+  --surface-container: #f8ecde;
+  position: relative;
+  width: 1080px;
+  height: 1350px;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: Raleway, Heebo, "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-align: start;
+}
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+.root[dir="rtl"] {
+  font-family: Heebo, Raleway, "Segoe UI", Arial, sans-serif;
+}
+.root[dir="rtl"] .display,
+.root[dir="rtl"] .label,
+.root[dir="rtl"] .body {
+  font-family: Heebo, "Segoe UI", Arial, sans-serif;
+}
+/* Letter-spacing breaks Hebrew letterforms: tracking is Latin-only. */
+.root[dir="rtl"] * {
+  letter-spacing: 0 !important;
+}
+
+.display {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+}
+.label {
+  font-family: Raleway, "Segoe UI", system-ui, sans-serif;
+  text-transform: uppercase;
+}
+.body {
+  font-family: Raleway, "Segoe UI", system-ui, sans-serif;
+}
+.mono {
+  font-family: "Source Code Pro", ui-monospace, Consolas, monospace;
+  text-transform: uppercase;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+.cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.brandName {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  color: var(--ink);
+}
+.headline {
+  /* the mock-ups set the title in capitals */
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.rtl .headline {
+  text-transform: none;
+}
+
+/* ───────────── 1 · Italian Escape ───────────── */
+.italian {
+  padding: 64px 72px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.italian .mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgb(182 145 88 / 0.4);
+}
+.italian .tag {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  color: var(--secondary);
+}
+.italian .photo {
+  position: relative;
+  width: 100%;
+  height: 610px;
+  margin: 28px 0;
+  overflow: hidden;
+  border: 1px solid rgb(182 145 88 / 0.3);
+  background: var(--surface-low);
+}
+.italian .editorial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 0 32px;
+}
+.italian .kicker {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  color: var(--secondary);
+}
+.italian h1 {
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+.italian .story {
+  font-style: italic;
+  font-size: 24px;
+  line-height: 1.38;
+  font-weight: 400;
+  color: var(--ink-variant);
+  max-width: 780px;
+}
+.italian .info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  margin: 10px 0;
+}
+.italian .rule {
+  width: 120px;
+  height: 1px;
+  background: var(--gold);
+}
+.italian .row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.dot {
+  color: var(--gold);
+}
+.italian .foot {
+  padding-top: 8px;
+}
+.cta {
+  width: 100%;
+  padding: 22px 36px;
+  background: var(--secondary);
+  color: var(--on-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+}
+.ctaText {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+}
+
+/* ───────────── 2 · Golden Morning ───────────── */
+.golden {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.golden .bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.golden .veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 248, 243, 0.82) 0%,
+    rgba(255, 248, 243, 0.12) 28%,
+    rgba(255, 248, 243, 0.05) 48%,
+    rgba(255, 248, 243, 0.86) 72%,
+    rgba(255, 248, 243, 0.98) 90%
+  );
+}
+.golden .mast {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 60px 72px 0;
+}
+.golden .tag {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  color: var(--secondary);
+}
+.golden .lower {
+  position: relative;
+  z-index: 10;
+  padding: 0 72px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.golden .copy {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.golden .kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  color: var(--secondary);
+}
+.golden h1 {
+  font-size: 58px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.8px;
+  color: var(--ink);
+}
+.golden .story {
+  font-style: italic;
+  font-size: 25px;
+  line-height: 1.38;
+  font-weight: 400;
+  color: var(--ink-variant);
+  max-width: 820px;
+}
+.golden .rule {
+  width: 100%;
+  height: 1px;
+  background: rgb(182 145 88 / 0.5);
+}
+.golden .facts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+.golden .cols {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.golden .col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.golden .colLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: var(--secondary);
+}
+.golden .colValue {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.golden .vr {
+  width: 1px;
+  height: 36px;
+  background: rgb(182 145 88 / 0.4);
+}
+.golden .limit {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--secondary);
+}
+.golden .ctaWrap {
+  padding-top: 6px;
+}
+.golden .cta {
+  background: var(--primary);
+  color: #fff;
+  justify-content: space-between;
+}
+.golden .rsvp {
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: var(--dark-secondary);
+}
+
+/* ───────────── 3 · Grand Invitation ───────────── */
+.grand {
+  background: var(--surface-container);
+  padding: 44px;
+  display: flex;
+}
+.grand .outer {
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  border: 1px solid var(--gold);
+  padding: 14px;
+  display: flex;
+}
+.grand .inner {
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgb(182 145 88 / 0.4);
+  padding: 56px 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+}
+.grand .monogram {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.grand .monoName {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.4em;
+  color: var(--ink);
+}
+.grand .title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.grand .kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.38em;
+  color: var(--secondary);
+}
+.grand h1 {
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+  max-width: 780px;
+}
+.grand .story {
+  font-style: italic;
+  font-size: 23px;
+  line-height: 1.38;
+  font-weight: 400;
+  color: var(--ink-variant);
+  max-width: 720px;
+}
+.grand .vignette {
+  width: 100%;
+  height: 360px;
+  overflow: hidden;
+  border: 1px solid rgb(182 145 88 / 0.5);
+  background: var(--surface-low);
+}
+.grand .details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.grand .rule {
+  width: 100px;
+  height: 1px;
+  background: var(--gold);
+}
+.grand .when {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.grand .where {
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--ink-variant);
+}
+.grand .foot {
+  width: 100%;
+  max-width: 540px;
+}
+.grand .cta {
+  padding: 20px 32px;
+}
+.grand .ctaText {
+  font-size: 14px;
+  letter-spacing: 0.3em;
+}
+
+/* ───────────── 4 · The Experience ───────────── */
+.experience {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.experience .hero {
+  position: relative;
+  width: 100%;
+  height: 800px;
+  overflow: hidden;
+  flex: none;
+}
+.experience .heroFade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 180px;
+  background: linear-gradient(180deg, rgba(255, 248, 243, 0.85) 0%, rgba(255, 248, 243, 0) 100%);
+}
+.experience .mast {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 54px 68px 0;
+}
+.experience .pill {
+  padding: 8px 16px;
+  background: rgb(255 255 255 / 0.9);
+  border: 1px solid rgb(182 145 88 / 0.5);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: var(--secondary);
+}
+.experience .panel {
+  flex: 1;
+  background: #fff;
+  padding: 44px 68px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-top: 1px solid rgb(182 145 88 / 0.4);
+}
+.experience .copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.experience h1 {
+  font-size: 50px;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+.experience .story {
+  font-style: italic;
+  font-size: 23px;
+  line-height: 1.35;
+  font-weight: 400;
+  color: var(--ink-variant);
+  max-width: 820px;
+}
+.experience .strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  border-top: 1px solid var(--outline-variant);
+  border-bottom: 1px solid var(--outline-variant);
+}
+.experience .stripFacts {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.experience .personal {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--secondary);
+}
+.experience .cta {
+  padding: 20px 32px;
+  justify-content: space-between;
+}
+.experience .join {
+  font-size: 13px;
+  letter-spacing: 0.14em;
+}
+
+/* Preview wrapper: scales the 1080-wide canvas into any column at 4:5. */
+.scaler {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.18);
+  background: #fff8f3;
+}
+.scaled {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+}

@@ -28,12 +28,25 @@ describe("gallery manifest", () => {
     const ids = GALLERY.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
-  it("has several pictures for the same region and ride type", () => {
-    const n = (r: string, t: string) =>
-      GALLERY.filter((i) => i.regions.includes(r) && i.rideTypes.includes(t)).length;
-    expect(n("negev", "gravel")).toBeGreaterThan(1);
-    expect(n("galilee".replace("galilee", "upper_galilee"), "mtb")).toBeGreaterThan(1);
-    expect(n("jerusalem", "road")).toBeGreaterThan(1);
+  it("ships the Stitch collection: a road and an MTB/gravel picture for each of 15 regions", () => {
+    expect(GALLERY.filter((i) => i.rideTypes.join() === "road")).toHaveLength(15);
+    expect(GALLERY.filter((i) => i.rideTypes.includes("mtb"))).toHaveLength(15);
+    for (const i of GALLERY) expect(i.file, i.id).toBeTruthy(); // every entry has its picture
+  });
+  it("supports several pictures per region and ride type (rotation, no code change)", () => {
+    const extra = parseManifest({
+      images: ["a", "b", "c"].map((k) => ({
+        id: `extra_${k}`,
+        regions: ["negev"],
+        rideTypes: ["road"],
+        file: `extra_${k}.jpg`,
+      })),
+    });
+    const picks = new Set(
+      ["a", "b", "c", "d", "e", "f", "g", "h"].map((k) => autoImage("negev", "road", k, extra).id),
+    );
+    expect(picks.size).toBeGreaterThan(1);
+    expect(picks.size).toBeLessThanOrEqual(3);
   });
   it("every region it names exists in the app's region list", () => {
     const keys = new Set(IL_REGIONS.map((r) => r.key));
@@ -60,7 +73,7 @@ describe("gallery manifest", () => {
         { id: "brand_new", regions: ["eilat"], rideTypes: ["road"], file: "brand_new.webp" },
       ],
     });
-    const pick = autoImage("eilat", "road", "X", [...GALLERY, ...added]);
+    const pick = autoImage("eilat", "road", "X", [...added]);
     expect(pick.id).toBe("brand_new"); // real file + exact region/type beats every painted one
     expect(galleryImageUrl(pick)).toBe("/images/invitations/brand_new.webp");
   });
@@ -68,10 +81,12 @@ describe("gallery manifest", () => {
     expect(autoImage("negev", "mtb", "A").regions).toContain("negev");
     expect(autoImage("negev", "mtb", "A").rideTypes).toContain("mtb");
     expect(autoImage("negev", "mtb", "A").id).toBe(autoImage("negev", "mtb", "A").id);
-    const picks = new Set(
-      ["a", "b", "c", "d", "e", "f", "g", "h"].map((k) => autoImage("jerusalem", "road", k).id),
+    expect(autoImage("jerusalem", "road", "A").regions).toContain("jerusalem");
+    // Region unknown: any discipline-matching picture, varying by ride.
+    const any = new Set(
+      ["a", "b", "c", "d", "e", "f", "g", "h"].map((k) => autoImage(null, "road", k).id),
     );
-    expect(picks.size).toBeGreaterThan(1);
+    expect(any.size).toBeGreaterThan(1);
   });
   it("never suggests a picture for another region; falls back to neutral", () => {
     for (const k of ["a", "b", "c"])
@@ -81,12 +96,16 @@ describe("gallery manifest", () => {
         ) && !autoImage("negev", "road", k).regions.includes("negev"),
       ).toBe(false);
     expect(autoImage("atlantis", "road", "k").regions).toHaveLength(0);
-    expect(autoImage(null, null, "k").regions).toHaveLength(0);
+    expect(autoImage("atlantis", "road", "k").file).toBeNull(); // a neutral painted scene
   });
   it("disabled entries are never chosen or listed; an unknown saved id falls back", () => {
-    const off = GALLERY.map((i) => (i.id === "negev_dunes" ? { ...i, enabled: false } : i));
-    expect(orderedGallery("negev", "road", off).some((i) => i.id === "negev_dunes")).toBe(false);
-    expect(autoImage("negev", "road", "k", off).id).not.toBe("negev_dunes");
+    const off = GALLERY.map((i) =>
+      i.id === "col_negev_ramon_crater_road" ? { ...i, enabled: false } : i,
+    );
+    expect(
+      orderedGallery("negev", "road", off).some((i) => i.id === "col_negev_ramon_crater_road"),
+    ).toBe(false);
+    expect(autoImage("negev", "road", "k", off).id).not.toBe("col_negev_ramon_crater_road");
   });
   it("lists the ride's own region first", () => {
     expect(orderedGallery("golan", "road")[0]?.regions).toContain("golan");
@@ -124,7 +143,7 @@ describe("copy", () => {
       "en",
     );
     expect(bare.description).not.toMatch(/\d/);
-    expect(generateText(facts0, "en").description).toContain("62 km");
+    expect(generateText(facts0, "en").description).toContain("62 kilometers");
   });
 });
 
@@ -134,11 +153,11 @@ describe("resolveInvitation", () => {
     expect(auto.template.id).toBe("italian_escape");
     const custom = resolveInvitation(facts0, {
       template: "the_experience",
-      imageId: "night_ride",
+      imageId: "col_dead_sea_road",
       headline: "Mine",
     });
     expect(custom.template.id).toBe("the_experience");
-    expect(custom.image.id).toBe("night_ride");
+    expect(custom.image.id).toBe("col_dead_sea_road");
     expect(custom.headline).toBe("Mine");
     expect(custom.description).toBe(
       auto.description === custom.description ? auto.description : custom.description,

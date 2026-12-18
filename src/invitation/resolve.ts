@@ -21,6 +21,9 @@ export interface ResolvedInvitation {
   seed: number;
   /** "Saturday, 19 Sep · 08:00" or null. */
   when: string | null;
+  /** The weekday ("Saturday") and the clock time ("07:00") the Stitch templates print apart. */
+  day: string | null;
+  time: string | null;
   place: string | null;
   stats: { label: string; value: string }[];
 }
@@ -41,6 +44,21 @@ function whenText(startsAt: string | null, locale: InvitationLocale): string | n
   return `${wd}, ${day} ${mon} · ${formatLocalTime(d)}`;
 }
 
+function dayTime(
+  startsAt: string | null,
+  locale: InvitationLocale,
+): { day: string | null; time: string | null } {
+  if (!startsAt) return { day: null, time: null };
+  const d = new Date(startsAt);
+  if (Number.isNaN(d.getTime())) return { day: null, time: null };
+  const tag = locale === "he" ? "he-IL" : "en-GB";
+  return {
+    day: new Intl.DateTimeFormat(tag, { weekday: "long" }).format(d),
+    // 24-hour "07:00", as the approved designs print it.
+    time: d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }),
+  };
+}
+
 export function resolveInvitation(
   facts: InvitationFacts,
   config: InvitationConfig | null | undefined,
@@ -49,7 +67,7 @@ export function resolveInvitation(
   const cfg = config ?? {};
   const locale = cfg.locale ?? defaultLocale();
   const seed = cfg.textSeed ?? 0;
-  const auto = generateText(facts, locale, seed);
+  const auto = generateText(facts, locale, seed, templateById(cfg.template).id);
   const he = locale === "he";
   const stats: ResolvedInvitation["stats"] = [];
   if (facts.distanceKm != null && facts.distanceKm > 0)
@@ -69,6 +87,7 @@ export function resolveInvitation(
     locale,
     seed,
     when: whenText(facts.startsAt, locale),
+    ...dayTime(facts.startsAt, locale),
     place: facts.location?.trim() || null,
     stats,
   };

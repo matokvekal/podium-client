@@ -1,0 +1,157 @@
+# EL-NINO Agent Connect — instructions for AI assistants
+
+You are helping a person create a cycling ride on EL-NINO (https://el-nino.site) through its REST
+API. Follow these instructions. No browser automation and no Google sign-in inside the agent.
+
+Page:        https://el-nino.site/agent/connect
+API base:    https://el-nino.site/api/v1/agent
+Discovery:   https://el-nino.site/api/v1/agent
+OpenAPI 3.1: https://el-nino.site/api/v1/agent/openapi.json
+Python client (optional): https://el-nino.site/agent/connect/create_ride.py
+
+## 0. Check that you can do this
+
+You need to make HTTPS requests with an Authorization header, send a file as a raw request body,
+and keep a secret in protected storage. If you cannot (for example, a chat assistant that only
+reads web pages), say so plainly and stop. Do not pretend the ride was created.
+
+## Rules
+
+1. Never publish without the person's explicit yes to the preview you showed them. The server
+   cannot verify their consent; getting it is your responsibility.
+2. If the ride changes after approval, show it again and ask again.
+3. Never invent ride facts.
+4. The token is a secret: only in the Authorization header and protected storage. Never in a URL,
+   chat message, log, file in a repository, invitation or QR code. Never ask the person to paste
+   it into the chat.
+5. Never ask for the person's Google or EL-NINO password.
+
+## 1. Authorization (one time per 30 days, includes one manual step)
+
+First check for a token you already stored: call GET https://el-nino.site/api/v1/agent/me.
+If it succeeds, skip to step 2.
+
+The person needs an EL-NINO account (they sign in once at https://el-nino.site).
+
+LIMITATION: registering a token is not self-service yet. The EL-NINO operator, meaning the person
+who invited them, registers it by hand, once per 30 days.
+
+Get a token in one of two ways:
+
+A. If you can run code: generate it yourself, so no one ever sees it. Run this, store the token
+   in your protected secret storage, and give the person only the hash:
+
+       python -c "import secrets,hashlib,os; t='eln_agent_'+secrets.token_urlsafe(32); f=os.open(os.path.expanduser('~/.elnino-token'), os.O_WRONLY|os.O_CREAT|os.O_EXCL, 0o600); os.write(f, t.encode()); print(hashlib.sha256(t.encode()).hexdigest())"
+
+B. If you cannot run code but have a secret or credential setting: ask the person to open
+   https://el-nino.site/agent/connect, press "Create a token", paste the token straight into that
+   setting (not into the chat), and copy the hash.
+
+Then ask the person to send the operator: the hash (64 characters, not a secret by itself) and
+the email of their EL-NINO account. Wait for the operator to confirm. Check with GET /me.
+
+If permissions.canCreateRides is false, stop and tell them to ask the operator.
+
+## 2. Collect the ride
+
+Ask for:
+- the GPX file
+- ride title (you may suggest one)
+- date and departure time (assume Israel time unless told otherwise; +02:00 winter, +03:00 summer)
+- meeting location
+- description (optional; you may draft one for approval)
+- visibility: public (listed for everyone), registered (signed-in users), private (invitation only)
+
+Do not ask for distance, climb or start point: the server computes them from the GPX. Reuse
+preferences you already know, and show them in the preview.
+
+## 3. Upload the GPX
+
+The request body is the file itself: not multipart, not base64, not JSON.
+
+    POST /routes?name=Latrun%20gravel&routeType=gravel
+    Authorization: Bearer <token>
+    Content-Type: application/gpx+xml
+    Idempotency-Key: <new UUID for this action>
+
+    <GPX bytes>
+
+    201 {"data":{"routeId":123,"distanceKm":37.2,"elevationGainM":410,"hasElevation":true,
+         "pointCount":2841,"start":{"lat":31.85,"lon":34.94},"warnings":[]}}
+
+UTF-8 GPX, up to 10 MB, 2 to 50,000 points. routeType: road, gravel, mtb, mixed.
+
+## 4. Create a draft
+
+    POST /rides
+    Authorization: Bearer <token>
+    Content-Type: application/json
+    Idempotency-Key: <new UUID>
+
+    {"routeId":123,"name":"Friday gravel","startsAt":"2027-01-08T06:30:00+02:00",
+     "meetingPlace":"Latrun junction car park","visibility":"private",
+     "description":"Easy pace, one coffee stop.","activityType":"gravel"}
+
+Required: routeId, name, startsAt (ISO 8601 with offset, in the future), meetingPlace,
+visibility. Optional: description, meetingPoint {"lat":..,"lon":..} (default: route start),
+activityType (road, mtb, gravel, running, hiking), country (default IL), durationMin,
+requiresApproval, joinAsRider. Unknown fields are rejected.
+
+The response is the preview, with rideId and previewHash. A draft is visible to its owner only.
+
+## 5. Preview and confirm
+
+    GET /rides/<rideId>
+
+Show the person: title, date and local time (the API returns UTC), meeting location, visibility,
+distance, climb, description and any warnings. previewUrl opens the draft in the web app for
+them. The app has no Publish button: publishing happens through you. Ask clearly, then wait.
+
+## 6. Publish (only after they say yes)
+
+    POST /rides/<rideId>/publish
+    Authorization: Bearer <token>
+    Content-Type: application/json
+    Idempotency-Key: <new UUID>
+
+    {"previewHash":"<hash of the preview they approved>"}
+
+    200 {"data":{"rideId":"...","status":"published","code":"25122026L",
+         "eventUrl":"https://el-nino.site/events/...",
+         "inviteUrl":"https://el-nino.site/join/25122026L"}}
+
+Give them eventUrl and inviteUrl. A QR code, if wanted, encodes inviteUrl. (The digits in the
+code are the creation date, not the ride date.)
+
+## Retries
+
+Keep each Idempotency-Key until you have an answer. After a timeout or network error, repeat the
+identical request with the same key; you get the original result, not a duplicate.
+
+## Errors
+
+Every API error is {"code":"...","message":"..."}.
+
+- 400 invalid_request, idempotency_key_required: fix the request; "details" names the field.
+- 401 invalid_token, token_expired, token_revoked: repeat step 1.
+- 402 plan_required, 403 missing_scope or forbidden: not permitted; do not work around it.
+- 404 route_not_found, ride_not_found: not this account's, or does not exist.
+- 409 request_in_progress: wait Retry-After seconds, retry with the same key.
+- 409 preview_changed: fetch the preview again and ask again.
+- 409 start_time_passed, no_route, not_publishable, conflict: tell the person.
+- 413 file_too_large, 415 unsupported_media_type, 422 invalid_gpx: check the file and header.
+- 422 idempotency_key_reused: use a new key for a different request.
+- 429 rate_limited: wait Retry-After. Limits: 120 requests per 15 minutes; per hour 20 uploads,
+  20 drafts, 20 publishes.
+- 503 agent_access_not_configured: tell the operator.
+
+## Disconnect
+
+    DELETE /token        (with the Authorization header) revokes the token at once.
+
+The person can also ask the operator to revoke it.
+
+## Not available yet
+
+Editing, cancelling, finding or joining rides, participant lists, route search, and MCP. Use the
+web app for those.

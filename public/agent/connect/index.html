@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect your AI assistant · EL-NINO</title>
+<meta name="description" content="Instructions for connecting a personal AI assistant to EL-NINO: upload a GPX route and create a cycling ride.">
+<link rel="alternate" type="text/plain" href="/agent/connect/instructions.txt" title="Agent instructions (plain text)">
+<link rel="service-desc" type="application/json" href="/api/v1/agent/openapi.json">
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#0d1117;color:#e8edf4;font:16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 64px}
+h1{font-size:1.6rem;line-height:1.25}h2{font-size:1.2rem;margin-top:2.2em;border-top:1px solid #263041;padding-top:1em}
+a{color:#4cc9f0;overflow-wrap:anywhere}
+pre{background:#161d29;padding:12px;border-radius:8px;overflow-x:auto;font-size:.85rem}
+.box{background:#161d29;border:1px solid #263041;border-radius:12px;padding:16px;margin:20px 0}
+button{font:inherit;padding:10px 16px;margin:4px 8px 4px 0;border-radius:8px;border:0;background:#4cc9f0;color:#06222c;font-weight:600}
+button:disabled{opacity:.45}
+output{display:block;font:.85rem monospace;overflow-wrap:anywhere;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+<div class="box">
+<strong>For riders:</strong> send this page's address to your AI assistant and say
+<em>"Read this and help me create a ride."</em>
+Your assistant must be able to call web APIs and store a secret; a chat that only reads pages cannot.
+<br>עברית: שלחו את כתובת העמוד לעוזר ה-AI שלכם ובקשו ממנו ליצור איתכם רכיבה.
+</div>
+<div class="box">
+<strong>Create a token</strong> (only if your assistant asked you to)
+<p>The token is made on this device and is not sent anywhere or stored by this page. Paste it only into your assistant's secret or credential setting, never into a chat.</p>
+<button id="make">Create a token</button>
+<button id="copyToken" disabled>Copy token</button>
+<button id="copyHash" disabled>Copy hash</button>
+<output id="result" aria-live="polite"></output>
+</div>
+<h1>EL-NINO Agent Connect — instructions for AI assistants</h1>
+<p>You are helping a person create a cycling ride on EL-NINO (<a href="https://el-nino.site">https://el-nino.site</a>) through its REST API. Follow these instructions. No browser automation and no Google sign-in inside the agent.</p>
+<p>Page:        <a href="https://el-nino.site/agent/connect">https://el-nino.site/agent/connect</a></p>
+<p>API base:    <a href="https://el-nino.site/api/v1/agent">https://el-nino.site/api/v1/agent</a></p>
+<p>Discovery:   <a href="https://el-nino.site/api/v1/agent">https://el-nino.site/api/v1/agent</a></p>
+<p>OpenAPI 3.1: <a href="https://el-nino.site/api/v1/agent/openapi.json">https://el-nino.site/api/v1/agent/openapi.json</a></p>
+<p>Python client (optional): <a href="https://el-nino.site/agent/connect/create_ride.py">https://el-nino.site/agent/connect/create_ride.py</a></p>
+<h2>0. Check that you can do this</h2>
+<p>You need to make HTTPS requests with an Authorization header, send a file as a raw request body, and keep a secret in protected storage. If you cannot (for example, a chat assistant that only reads web pages), say so plainly and stop. Do not pretend the ride was created.</p>
+<h2>Rules</h2>
+<ul><li>1. Never publish without the person&#x27;s explicit yes to the preview you showed them. The server cannot verify their consent; getting it is your responsibility.</li><li>2. If the ride changes after approval, show it again and ask again.</li><li>3. Never invent ride facts.</li><li>4. The token is a secret: only in the Authorization header and protected storage. Never in a URL, chat message, log, file in a repository, invitation or QR code. Never ask the person to paste it into the chat.</li><li>5. Never ask for the person&#x27;s Google or EL-NINO password.</li></ul>
+<h2>1. Authorization (one time per 30 days, includes one manual step)</h2>
+<p>First check for a token you already stored: call GET <a href="https://el-nino.site/api/v1/agent/me">https://el-nino.site/api/v1/agent/me</a>. If it succeeds, skip to step 2.</p>
+<p>The person needs an EL-NINO account (they sign in once at <a href="https://el-nino.site">https://el-nino.site</a>).</p>
+<p>LIMITATION: registering a token is not self-service yet. The EL-NINO operator, meaning the person who invited them, registers it by hand, once per 30 days.</p>
+<p>Get a token in one of two ways:</p>
+<ul><li>A. If you can run code: generate it yourself, so no one ever sees it. Run this, store the token in your protected secret storage, and give the person only the hash:</li></ul>
+<pre><code>   python -c &quot;import secrets,hashlib,os; t=&#x27;eln_agent_&#x27;+secrets.token_urlsafe(32); f=os.open(os.path.expanduser(&#x27;~/.elnino-token&#x27;), os.O_WRONLY|os.O_CREAT|os.O_EXCL, 0o600); os.write(f, t.encode()); print(hashlib.sha256(t.encode()).hexdigest())&quot;</code></pre>
+<ul><li>B. If you cannot run code but have a secret or credential setting: ask the person to open <a href="https://el-nino.site/agent/connect">https://el-nino.site/agent/connect</a>, press &quot;Create a token&quot;, paste the token straight into that setting (not into the chat), and copy the hash.</li></ul>
+<p>Then ask the person to send the operator: the hash (64 characters, not a secret by itself) and the email of their EL-NINO account. Wait for the operator to confirm. Check with GET /me.</p>
+<p>If permissions.canCreateRides is false, stop and tell them to ask the operator.</p>
+<h2>2. Collect the ride</h2>
+<p>Ask for:</p>
+<ul><li>the GPX file</li><li>ride title (you may suggest one)</li><li>date and departure time (assume Israel time unless told otherwise; +02:00 winter, +03:00 summer)</li><li>meeting location</li><li>description (optional; you may draft one for approval)</li><li>visibility: public (listed for everyone), registered (signed-in users), private (invitation only)</li></ul>
+<p>Do not ask for distance, climb or start point: the server computes them from the GPX. Reuse preferences you already know, and show them in the preview.</p>
+<h2>3. Upload the GPX</h2>
+<p>The request body is the file itself: not multipart, not base64, not JSON.</p>
+<pre><code>POST /routes?name=Latrun%20gravel&amp;routeType=gravel
+Authorization: Bearer &lt;token&gt;
+Content-Type: application/gpx+xml
+Idempotency-Key: &lt;new UUID for this action&gt;
+
+&lt;GPX bytes&gt;
+
+201 {&quot;data&quot;:{&quot;routeId&quot;:123,&quot;distanceKm&quot;:37.2,&quot;elevationGainM&quot;:410,&quot;hasElevation&quot;:true,
+     &quot;pointCount&quot;:2841,&quot;start&quot;:{&quot;lat&quot;:31.85,&quot;lon&quot;:34.94},&quot;warnings&quot;:[]}}</code></pre>
+<p>UTF-8 GPX, up to 10 MB, 2 to 50,000 points. routeType: road, gravel, mtb, mixed.</p>
+<h2>4. Create a draft</h2>
+<pre><code>POST /rides
+Authorization: Bearer &lt;token&gt;
+Content-Type: application/json
+Idempotency-Key: &lt;new UUID&gt;
+
+{&quot;routeId&quot;:123,&quot;name&quot;:&quot;Friday gravel&quot;,&quot;startsAt&quot;:&quot;2027-01-08T06:30:00+02:00&quot;,
+ &quot;meetingPlace&quot;:&quot;Latrun junction car park&quot;,&quot;visibility&quot;:&quot;private&quot;,
+ &quot;description&quot;:&quot;Easy pace, one coffee stop.&quot;,&quot;activityType&quot;:&quot;gravel&quot;}</code></pre>
+<p>Required: routeId, name, startsAt (ISO 8601 with offset, in the future), meetingPlace, visibility. Optional: description, meetingPoint {&quot;lat&quot;:..,&quot;lon&quot;:..} (default: route start), activityType (road, mtb, gravel, running, hiking), country (default IL), durationMin, requiresApproval, joinAsRider. Unknown fields are rejected.</p>
+<p>The response is the preview, with rideId and previewHash. A draft is visible to its owner only.</p>
+<h2>5. Preview and confirm</h2>
+<pre><code>GET /rides/&lt;rideId&gt;</code></pre>
+<p>Show the person: title, date and local time (the API returns UTC), meeting location, visibility, distance, climb, description and any warnings. previewUrl opens the draft in the web app for them. The app has no Publish button: publishing happens through you. Ask clearly, then wait.</p>
+<h2>6. Publish (only after they say yes)</h2>
+<pre><code>POST /rides/&lt;rideId&gt;/publish
+Authorization: Bearer &lt;token&gt;
+Content-Type: application/json
+Idempotency-Key: &lt;new UUID&gt;
+
+{&quot;previewHash&quot;:&quot;&lt;hash of the preview they approved&gt;&quot;}
+
+200 {&quot;data&quot;:{&quot;rideId&quot;:&quot;...&quot;,&quot;status&quot;:&quot;published&quot;,&quot;code&quot;:&quot;25122026L&quot;,
+     &quot;eventUrl&quot;:&quot;https://el-nino.site/events/...&quot;,
+     &quot;inviteUrl&quot;:&quot;https://el-nino.site/join/25122026L&quot;}}</code></pre>
+<p>Give them eventUrl and inviteUrl. A QR code, if wanted, encodes inviteUrl. (The digits in the code are the creation date, not the ride date.)</p>
+<h2>Retries</h2>
+<p>Keep each Idempotency-Key until you have an answer. After a timeout or network error, repeat the identical request with the same key; you get the original result, not a duplicate.</p>
+<h2>Errors</h2>
+<p>Every API error is {&quot;code&quot;:&quot;...&quot;,&quot;message&quot;:&quot;...&quot;}.</p>
+<p>20 drafts, 20 publishes.</p>
+<ul><li>400 invalid_request, idempotency_key_required: fix the request; &quot;details&quot; names the field.</li><li>401 invalid_token, token_expired, token_revoked: repeat step 1.</li><li>402 plan_required, 403 missing_scope or forbidden: not permitted; do not work around it.</li><li>404 route_not_found, ride_not_found: not this account&#x27;s, or does not exist.</li><li>409 request_in_progress: wait Retry-After seconds, retry with the same key.</li><li>409 preview_changed: fetch the preview again and ask again.</li><li>409 start_time_passed, no_route, not_publishable, conflict: tell the person.</li><li>413 file_too_large, 415 unsupported_media_type, 422 invalid_gpx: check the file and header.</li><li>422 idempotency_key_reused: use a new key for a different request.</li><li>429 rate_limited: wait Retry-After. Limits: 120 requests per 15 minutes; per hour 20 uploads,</li></ul>
+<ul><li>503 agent_access_not_configured: tell the operator.</li></ul>
+<h2>Disconnect</h2>
+<pre><code>DELETE /token        (with the Authorization header) revokes the token at once.</code></pre>
+<p>The person can also ask the operator to revoke it.</p>
+<h2>Not available yet</h2>
+<p>Editing, cancelling, finding or joining rides, participant lists, route search, and MCP. Use the web app for those.</p>
+<p><a href="/agent/connect/instructions.txt">These instructions as plain text</a></p>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let token = "", hash = "";
+  $("make").addEventListener("click", async () => {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    token = "eln_agent_" + btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+    hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    $("result").textContent = "Hash to send to the operator: " + hash;
+    $("copyToken").disabled = $("copyHash").disabled = false;
+    $("make").disabled = true;
+  });
+  const copy = (button, value) => $(button).addEventListener("click", async () => {
+    await navigator.clipboard.writeText(value());
+    $(button).textContent = "Copied";
+  });
+  copy("copyToken", () => token);
+  copy("copyHash", () => hash);
+})();
+</script>
+</body>
+</html>

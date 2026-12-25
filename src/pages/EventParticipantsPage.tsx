@@ -254,7 +254,7 @@ export function EventParticipantsPage() {
             <Users width={14} height={14} aria-hidden="true" style={{ marginRight: 6 }} />
             Groups
           </Link>
-          <Link className="button button--quiet" to={`/events/${event.id}`}>
+          <Link className="button button--quiet" to={`/events/${event.id}?view=details`}>
             Back to event
           </Link>
         </div>

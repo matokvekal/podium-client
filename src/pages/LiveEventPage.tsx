@@ -542,7 +542,7 @@ export function LiveEventPage() {
           {error ?? "Event not found."}
         </p>
         {eventId && (
-          <Link className="button button--quiet" to={`/events/${eventId}`}>
+          <Link className="button button--quiet" to={`/events/${eventId}?view=details`}>
             Back to event
           </Link>
         )}
@@ -574,7 +574,7 @@ export function LiveEventPage() {
 
       {/* --- top bar --------------------------------------------------------------------- */}
       <div className={styles.topBar}>
-        <Link to={`/events/${event.id}`} className={styles.backBtn} aria-label="Exit live map">
+        <Link to={`/events/${event.id}?view=details`} className={styles.backBtn} aria-label="Exit live map">
           <ArrowLeft aria-hidden="true" />
         </Link>
         <div className={styles.topInfo}>

@@ -135,7 +135,7 @@ export function EventManagersPage() {
             riders and groups, and cancel it.
           </p>
         </div>
-        <Link className="button button--quiet" to={`/events/${eventId}`}>
+        <Link className="button button--quiet" to={`/events/${eventId}?view=details`}>
           Back to ride
         </Link>
       </div>

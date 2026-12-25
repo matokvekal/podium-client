@@ -1757,7 +1757,7 @@ function EventCreateForm() {
         // into the list caches so the card shows the new values without waiting for a refetch;
         // EventDetailPage re-fetches GET /events/:id on arrival for the rest.
         useEventsStore.getState().upsertRide(updated as unknown as EventSummary);
-        navigate(`/events/${eventId}`);
+        navigate(`/events/${eventId}?view=details`);
         return;
       }
 

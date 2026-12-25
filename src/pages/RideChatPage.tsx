@@ -216,7 +216,7 @@ export function RideChatPage() {
   return (
     <section className={styles.page}>
       <header className={styles.header}>
-        <Link to={`/events/${eventId}`} className={styles.back} aria-label="Back to the ride">
+        <Link to={`/events/${eventId}?view=details`} className={styles.back} aria-label="Back to the ride">
           <ArrowLeft width={20} height={20} aria-hidden="true" />
         </Link>
         <div className={styles.headerText}>
@@ -251,14 +251,14 @@ export function RideChatPage() {
 
       {state === "disabled" && (
         <p className={`banner ${styles.centered}`} role="alert">
-          Chat is turned off for this ride. <Link to={`/events/${eventId}`}>Open the ride</Link>
+          Chat is turned off for this ride. <Link to={`/events/${eventId}?view=details`}>Open the ride</Link>
         </p>
       )}
 
       {state === "no-access" && (
         <p className={`banner ${styles.centered}`} role="alert">
           This chat is for the riders on this ride. Join the ride to read and write here.{" "}
-          <Link to={`/events/${eventId}`}>Open the ride</Link>
+          <Link to={`/events/${eventId}?view=details`}>Open the ride</Link>
         </p>
       )}
 

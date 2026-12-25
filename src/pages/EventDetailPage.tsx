@@ -56,26 +56,26 @@ import {
   Mountain,
   Navigation,
   Pencil,
+  Play,
   Settings,
   Share2,
   Ticket,
   Truck,
   UserCog,
   Users,
-  Play,
   UsersRound,
   X,
 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { distanceIconFor } from "../app/ActivityIcons";
-import { OptionalFeatureBoundary } from "../app/OptionalFeatureBoundary";
 import { Avatar } from "../app/Avatar";
 import { CalorieEstimator } from "../app/CalorieEstimator";
 import { ElevationProfile } from "../app/ElevationProfile";
 import { ExpandableName } from "../app/ExpandableName";
 import { eventCoverBackground, FIGMA_TAG_LABEL, figmaStatus } from "../app/event-visuals";
 import { LiveTracking } from "../app/LiveTracking";
+import { OptionalFeatureBoundary } from "../app/OptionalFeatureBoundary";
 import { PromoteMessage } from "../app/PromoteMessage";
 import { RideChatButton, useRideChatUnread } from "../app/RideChatButton";
 import { RideDescription } from "../app/RideDescription";
@@ -87,6 +87,7 @@ import { useOwnerCover } from "../app/useOwnerCover";
 import { useRideStops } from "../app/useRideStops";
 import { WindStrip } from "../app/WindStrip";
 import { useAuth } from "../auth/AuthContext";
+import { InvitationView } from "../invitation/InvitationView";
 import { ApiError, apiRequest } from "../lib/api-client";
 import { arrivalLabel, isAutoArrival } from "../lib/arrival";
 import { canAddToCalendar, downloadEventIcs } from "../lib/calendar-ics";
@@ -111,8 +112,12 @@ import { organizerDisplay } from "../lib/promote";
 import { canOpenRideChat } from "../lib/ride-chat";
 import { estimateDurationMin, formatDuration, formatEstimatedDuration } from "../lib/ride-duration";
 import { resolveRideImage, useRideImagePending, useRideImages } from "../lib/ride-images-dynamic";
-import { type EventRouteVideo, fetchEventRouteVideo, formatVideoDuration } from "../lib/route-video";
 import { LEVELS, levelHeadingFor, levelLabelFor } from "../lib/rider-level";
+import {
+  type EventRouteVideo,
+  fetchEventRouteVideo,
+  formatVideoDuration,
+} from "../lib/route-video";
 import { SURFACE_TYPE_ICON, SURFACE_TYPE_LABEL } from "../lib/surface-types";
 import {
   asTerrainGrade,
@@ -408,7 +413,13 @@ export function EventDetailPage() {
   // for "leave", the rider's own sticky bottom bar) swaps to a small message + Cancel/Confirm
   // pair for that one action.
   const [confirming, setConfirming] = useState<"live" | "finish" | "leave" | null>(null);
-  const [shareOpen, setShareOpen] = useState(false);
+  // Opens with the share sheet up when arriving from "Share ride" right after creating it.
+  const [shareOpen, setShareOpen] = useState(
+    () => (location.state as { openShare?: boolean } | null)?.openShare === true,
+  );
+  // The invitation is the default face of a ride; ?view=details is the full page.
+  const [searchParams] = useSearchParams();
+  const detailsView = searchParams.get("view") === "details";
   // The invitation this rider arrived on, if they got here from a link or a QR — recorded by
   // JoinPage when the code resolved (store/invitedEventsStore.ts). Persisted rather than passed
   // in router state so a refresh, or a trip through sign-in and back, does not lose it.
@@ -1304,6 +1315,170 @@ export function EventDetailPage() {
   const showRiderCta =
     !event.isOwner && displayStatus !== "finished" && displayStatus !== "cancelled";
 
+  function downloadRouteGpx() {
+    const route = results.route;
+    if (!route || !event) return;
+    const filename = gpxFilenameFor(event.name);
+    const rebuilt = () => downloadGpxFile(filename, buildGpxFile(route, event.name));
+    // A track that was imported keeps its ORIGINAL file (sql/042): hand out those exact bytes.
+    // Anything without one — every ordinary ride — falls back to the GPX rebuilt from the line
+    // on screen.
+    if (event.routeId == null) return rebuilt();
+    void downloadOriginalGpx(event.routeId, filename).then((saved) => {
+      if (!saved) rebuilt();
+    });
+  }
+
+  const riderBar = showRiderCta && (
+    <div className={styles.bottomBar}>
+      {approvalFxPhase !== "idle" && (
+        <div className={styles.approvalFx} data-phase={approvalFxPhase} role="status">
+          {approvalFxPhase === "arming" ? (
+            <>
+              <span className={styles.approvalFxTitle}>Approval update incoming…</span>
+              <div className={styles.approvalFxTrack} aria-hidden="true">
+                <div
+                  className={styles.approvalFxFill}
+                  style={{ width: `${approvalFxProgress}%` }}
+                />
+              </div>
+            </>
+          ) : (
+            <span className={styles.approvalFxTitle}>Approved. See you at the ride.</span>
+          )}
+        </div>
+      )}
+      {confirming === "leave" ? (
+        <div className={styles.confirmBar}>
+          <span className={styles.confirmMessage}>
+            Leave this event? You can join again later if it still has room.
+          </span>
+          <div className={styles.confirmActions}>
+            <button
+              type="button"
+              className={styles.confirmCancelBtn}
+              disabled={registerBusy}
+              onClick={() => setConfirming(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={styles.confirmOkBtn}
+              data-tone="danger"
+              disabled={registerBusy}
+              onClick={leaveEvent}
+            >
+              {registerBusy ? "…" : "Leave event"}
+            </button>
+          </div>
+        </div>
+      ) : event.promoteOnly && !event.myParticipant ? (
+        // PROMOTE: registration is handled by the organizers, not El Nino. The server refuses
+        // the join too (PROMOTE_REGISTRATION), so this is not the only line of defence.
+        <span className={`${styles.ctaStatus} ${styles.promoteStatus}`}>
+          <PromoteMessage
+            message={event.promoteRegistrationMessage}
+            linkClassName={styles.promoteLink}
+          />
+        </span>
+      ) : !profile ? (
+        <Link className={styles.ctaBtn} to="/login" state={{ from: `/events/${event.id}` }}>
+          Sign in to join
+        </Link>
+      ) : event.myParticipant ? (
+        <>
+          <span className={styles.ctaStatus} data-status={event.myParticipant.registrationStatus}>
+            {event.myParticipant.registrationStatus === "waiting_approval"
+              ? "Pending approval"
+              : event.myParticipant.registrationStatus === "rejected"
+                ? "Registration rejected"
+                : event.myParticipant.registrationStatus === "approved"
+                  ? "Approved — see you there"
+                  : "You're in"}
+          </span>
+          {event.myParticipant.registrationStatus !== "approved" && (
+            <button
+              type="button"
+              className={styles.leaveBtn}
+              onClick={() => setConfirming("leave")}
+            >
+              Leave
+            </button>
+          )}
+        </>
+      ) : eventFull ? (
+        // Server validation still decides — this only stops a rider queuing for a join the
+        // server will 409 (EVENT_FULL). A rider already in is handled by the branch above
+        // and keeps their status + Leave.
+        <button type="button" className={styles.ctaBtn} disabled>
+          Event Full
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={styles.ctaBtn}
+          disabled={registerBusy}
+          onClick={handleRegister}
+        >
+          {registerBusy ? "Joining…" : event.requiresApproval ? "Request to join" : "I'M IN"}
+        </button>
+      )}
+      {registerError && (
+        <p className="banner banner--error" role="alert" style={{ margin: 0 }}>
+          {registerError}
+        </p>
+      )}
+    </div>
+  );
+
+  const shareSheet = shareOpen && (
+    <Suspense fallback={null}>
+      <ShareEventSheet
+        eventName={event.name}
+        eventCode={event.code}
+        startsAt={event.startsAt}
+        location={event.location}
+        /* Connected rides share ONE link, so the sheet hands out /share/<a>-<b> and an
+             invitation naming both. Absent/empty for a ride shared on its own, and then the
+             sheet is byte-for-byte what it always was. Read off the detail response only —
+             see EventDetail.linkedRides on why a summary copy can go stale.
+
+             Passed STRAIGHT THROUGH, not re-mapped into {code,name,startsAt} objects:
+             LinkedRide already structurally satisfies that prop, and a .map() here would
+             hand the sheet a brand-new array on every render — which is exactly what the
+             `groupRides` useMemo in ShareEventSheet.tsx keys on to avoid. */
+        linkedRides={event.linkedRides}
+        invitation={{ ride: event, canEdit: event.isOwner }}
+        onClose={() => setShareOpen(false)}
+      />
+    </Suspense>
+  );
+
+  // A ride that is over or cancelled has nothing to invite anyone to: it keeps the full page,
+  // which holds its results.
+  if (!detailsView && displayStatus !== "finished" && displayStatus !== "cancelled") {
+    return (
+      <>
+        <InvitationView
+          ride={event}
+          route={results.route}
+          rideStops={rideStops}
+          wazeHref={wazeHref}
+          organizer={organizer || null}
+          greeting={inviteLine}
+          isOwner={event.isOwner}
+          liveHref={displayStatus === "live" && canSeeLive ? `/events/live/${event.id}` : null}
+          detailsHref={`/events/${event.id}?view=details`}
+          onShare={canShare ? () => setShareOpen(true) : null}
+          onDownloadGpx={downloadRouteGpx}
+          riderBar={riderBar}
+        />
+        {shareSheet}
+      </>
+    );
+  }
+
   return (
     <section className={styles.page}>
       {/* The invitation, said plainly, before anything else on the page — an organizer's link
@@ -1923,24 +2098,7 @@ export function EventDetailPage() {
                   <button
                     type="button"
                     className={styles.routeDownloadBtn}
-                    onClick={() => {
-                      const route = results.route;
-                      if (!route) return;
-                      const rebuilt = () =>
-                        downloadGpxFile(
-                          gpxFilenameFor(event.name),
-                          buildGpxFile(route, event.name),
-                        );
-                      // A track that was imported keeps its ORIGINAL file (sql/042): hand out
-                      // those exact bytes. Anything without one — every ordinary ride — falls
-                      // back to the GPX rebuilt from the line on screen, as it always has.
-                      if (event.routeId == null) return rebuilt();
-                      void downloadOriginalGpx(event.routeId, gpxFilenameFor(event.name)).then(
-                        (saved) => {
-                          if (!saved) rebuilt();
-                        },
-                      );
-                    }}
+                    onClick={downloadRouteGpx}
                   >
                     <Download width={14} height={14} aria-hidden="true" />
                     GPX
@@ -2339,135 +2497,9 @@ export function EventDetailPage() {
         {showRiderCta && <div className={styles.bottomBarSpacer} aria-hidden="true" />}
       </div>
 
-      {/* --- sticky bottom CTA — "I'M IN", asked for directly ---------------------------- */}
-      {showRiderCta && (
-        <div className={styles.bottomBar}>
-          {approvalFxPhase !== "idle" && (
-            <div className={styles.approvalFx} data-phase={approvalFxPhase} role="status">
-              {approvalFxPhase === "arming" ? (
-                <>
-                  <span className={styles.approvalFxTitle}>Approval update incoming…</span>
-                  <div className={styles.approvalFxTrack} aria-hidden="true">
-                    <div
-                      className={styles.approvalFxFill}
-                      style={{ width: `${approvalFxProgress}%` }}
-                    />
-                  </div>
-                </>
-              ) : (
-                <span className={styles.approvalFxTitle}>Approved. See you at the ride.</span>
-              )}
-            </div>
-          )}
-          {confirming === "leave" ? (
-            <div className={styles.confirmBar}>
-              <span className={styles.confirmMessage}>
-                Leave this event? You can join again later if it still has room.
-              </span>
-              <div className={styles.confirmActions}>
-                <button
-                  type="button"
-                  className={styles.confirmCancelBtn}
-                  disabled={registerBusy}
-                  onClick={() => setConfirming(null)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className={styles.confirmOkBtn}
-                  data-tone="danger"
-                  disabled={registerBusy}
-                  onClick={leaveEvent}
-                >
-                  {registerBusy ? "…" : "Leave event"}
-                </button>
-              </div>
-            </div>
-          ) : event.promoteOnly && !event.myParticipant ? (
-            // PROMOTE: registration is handled by the organizers, not El Nino. The server refuses
-            // the join too (PROMOTE_REGISTRATION), so this is not the only line of defence.
-            <span className={`${styles.ctaStatus} ${styles.promoteStatus}`}>
-              <PromoteMessage
-                message={event.promoteRegistrationMessage}
-                linkClassName={styles.promoteLink}
-              />
-            </span>
-          ) : !profile ? (
-            <Link className={styles.ctaBtn} to="/login" state={{ from: `/events/${event.id}` }}>
-              Sign in to join
-            </Link>
-          ) : event.myParticipant ? (
-            <>
-              <span
-                className={styles.ctaStatus}
-                data-status={event.myParticipant.registrationStatus}
-              >
-                {event.myParticipant.registrationStatus === "waiting_approval"
-                  ? "Pending approval"
-                  : event.myParticipant.registrationStatus === "rejected"
-                    ? "Registration rejected"
-                    : event.myParticipant.registrationStatus === "approved"
-                      ? "Approved — see you there"
-                      : "You're in"}
-              </span>
-              {event.myParticipant.registrationStatus !== "approved" && (
-                <button
-                  type="button"
-                  className={styles.leaveBtn}
-                  onClick={() => setConfirming("leave")}
-                >
-                  Leave
-                </button>
-              )}
-            </>
-          ) : eventFull ? (
-            // Server validation still decides — this only stops a rider queuing for a join the
-            // server will 409 (EVENT_FULL). A rider already in is handled by the branch above
-            // and keeps their status + Leave.
-            <button type="button" className={styles.ctaBtn} disabled>
-              Event Full
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={styles.ctaBtn}
-              disabled={registerBusy}
-              onClick={handleRegister}
-            >
-              {registerBusy ? "Joining…" : event.requiresApproval ? "Request to join" : "I'M IN"}
-            </button>
-          )}
-          {registerError && (
-            <p className="banner banner--error" role="alert" style={{ margin: 0 }}>
-              {registerError}
-            </p>
-          )}
-        </div>
-      )}
+      {riderBar}
 
-      {shareOpen && (
-        <Suspense fallback={null}>
-          <ShareEventSheet
-            eventName={event.name}
-            eventCode={event.code}
-            startsAt={event.startsAt}
-            location={event.location}
-            /* Connected rides share ONE link, so the sheet hands out /share/<a>-<b> and an
-               invitation naming both. Absent/empty for a ride shared on its own, and then the
-               sheet is byte-for-byte what it always was. Read off the detail response only —
-               see EventDetail.linkedRides on why a summary copy can go stale.
-
-               Passed STRAIGHT THROUGH, not re-mapped into {code,name,startsAt} objects:
-               LinkedRide already structurally satisfies that prop, and a .map() here would
-               hand the sheet a brand-new array on every render — which is exactly what the
-               `groupRides` useMemo in ShareEventSheet.tsx keys on to avoid. */
-            linkedRides={event.linkedRides}
-            invitation={{ ride: event, canEdit: event.isOwner }}
-            onClose={() => setShareOpen(false)}
-          />
-        </Suspense>
-      )}
+      {shareSheet}
 
       {connectOpen && (
         <Suspense fallback={null}>

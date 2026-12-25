@@ -1,0 +1,105 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 34rem;
+  margin: 0 auto;
+}
+
+.greeting {
+  margin: 0;
+  text-align: center;
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  line-height: 1.15;
+  text-align: center;
+}
+
+.organizer {
+  margin: calc(-1 * var(--space-3)) 0 0;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.share {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  font-size: 1.05rem;
+  font-weight: var(--weight-bold);
+  color: #04150f;
+  background: var(--status-live);
+  border: 0;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.fact {
+  padding: var(--space-3);
+  text-align: center;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.fact dt,
+.label {
+  margin: 0;
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.fact dd {
+  margin: 4px 0 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+}
+
+.description {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.routeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Links dressed as buttons: centred and not underlined. */
+.page a:global(.button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target);
+  text-decoration: none;
+}
+
+/* Keeps the last card clear of the fixed join bar. */
+.barSpacer {
+  height: 96px;
+}

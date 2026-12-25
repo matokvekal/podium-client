@@ -37,6 +37,7 @@
 import { ArrowRight, Users } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { AgentConnectNote } from "../app/AgentConnectNote";
 import { Avatar } from "../app/Avatar";
 import { placeholderCoverGradient } from "../app/event-visuals";
 import { projectTrack } from "../app/track-thumbnail";
@@ -405,6 +406,7 @@ export function SharedRidesPage() {
           </div>
         </>
       )}
+      <AgentConnectNote />
     </section>
   );
 }

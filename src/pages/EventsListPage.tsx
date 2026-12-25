@@ -47,6 +47,7 @@ import {
   Heart,
   Plus,
   Search,
+  Share2,
   SlidersHorizontal,
   X,
 } from "lucide-react";
@@ -582,7 +583,15 @@ export function EventsListPage() {
               : "Event created."}
           </span>
           <span className="row" style={{ gap: 8 }}>
-            <Link className="button" to={`/events/${createdEvent.createdEventId}`}>
+            <Link
+              className="button"
+              to={`/events/${createdEvent.createdEventId}`}
+              state={{ openShare: true }}
+            >
+              <Share2 aria-hidden="true" width={16} height={16} />
+              Share ride
+            </Link>
+            <Link className="button button--quiet" to={`/events/${createdEvent.createdEventId}`}>
               View event
             </Link>
             <button

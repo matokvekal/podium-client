@@ -8,6 +8,7 @@
  */
 
 import { forwardRef, useEffect, useRef, useState } from "react";
+import { AGENT_CONNECT_DISPLAY } from "../lib/agent-connect";
 import { galleryImageUrl } from "./gallery";
 import type { ResolvedInvitation } from "./resolve";
 import styles from "./StitchInvitation.module.css";
@@ -19,8 +20,7 @@ const COPY = {
     meeting: "Meeting Point:",
     departure: "DEPARTURE",
     gathering: "GATHERING",
-    kickerItalian: "PRIVATE MORNING GATHERING",
-    kickerGolden: "GOLDEN MORNING EDITION",
+    connect: "Create your own ride",
     rsvp: "RSVP →",
     join: "JOIN US →",
     personal: "PERSONAL INVITATION",
@@ -33,8 +33,7 @@ const COPY = {
     meeting: "נקודת מפגש:",
     departure: "יציאה",
     gathering: "מפגש",
-    kickerItalian: "מפגש בוקר פרטי",
-    kickerGolden: "מהדורת בוקר זהוב",
+    connect: "צרו רכיבה משלכם",
     rsvp: "אשרו הגעה ←",
     join: "הצטרפו אלינו ←",
     personal: "הזמנה אישית",
@@ -116,7 +115,22 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
       </div>
     ) : null;
     const H = ({ cls }: { cls?: string }) => (
-      <h1 className={`${styles.display} ${styles.headline} ${cls ?? ""}`}>{inv.headline}</h1>
+      <h1
+        className={`${styles.display} ${styles.headline} ${cls ?? ""}`}
+        data-long={inv.headline.length > 40 ? (inv.headline.length > 100 ? "very" : "yes") : null}
+      >
+        <bdi>{inv.headline}</bdi>
+      </h1>
+    );
+    const subtitle = (
+      <span className={`${styles.label} ${styles.kicker}`} data-testid="invitation-subtitle">
+        <bdi>{inv.subtitle}</bdi>
+      </span>
+    );
+    const connect = (
+      <p className={`${styles.body} ${styles.connect}`} data-testid="invitation-connect">
+        {c.connect}: <bdi>{AGENT_CONNECT_DISPLAY}</bdi>
+      </p>
     );
     const Story = ({ cls }: { cls: string }) => (
       <p className={`${styles.display} ${styles.story} ${cls}`}>{inv.description}</p>
@@ -135,7 +149,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
           </header>
           <section className={styles.lower}>
             <div className={styles.copy}>
-              <span className={`${styles.label} ${styles.kicker}`}>{c.kickerGolden}</span>
+              {subtitle}
               <H />
               <Story cls="" />
             </div>
@@ -191,6 +205,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
                 <span className={`${styles.label} ${styles.ctaText}`}>{c.cta}</span>
                 <span className={`${styles.mono} ${styles.rsvp}`}>{c.rsvp}</span>
               </div>
+              {connect}
             </div>
           </section>
         </div>
@@ -208,6 +223,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
               <section className={styles.title}>
                 <span className={`${styles.label} ${styles.kicker}`}>{c.invited}</span>
                 <H />
+                {subtitle}
                 <Story cls="" />
               </section>
               <section className={styles.vignette}>
@@ -230,6 +246,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
                 <div className={styles.cta}>
                   <span className={`${styles.label} ${styles.ctaText}`}>{c.cta}</span>
                 </div>
+                {connect}
               </footer>
             </div>
           </div>
@@ -250,6 +267,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
           <section className={styles.panel}>
             <div className={styles.copy}>
               <H />
+              {subtitle}
               <Story cls="" />
             </div>
             <div className={styles.strip}>
@@ -269,6 +287,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
               <span className={`${styles.label} ${styles.ctaText}`}>{c.cta}</span>
               <span className={`${styles.mono} ${styles.join}`}>{c.join}</span>
             </div>
+            {connect}
           </section>
         </div>
       );
@@ -284,7 +303,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
           <Photo inv={inv} alt={inv.headline} />
         </section>
         <section className={styles.editorial}>
-          <span className={`${styles.label} ${styles.kicker}`}>{c.kickerItalian}</span>
+          {subtitle}
           <H />
           <Story cls="" />
         </section>
@@ -303,6 +322,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
           <div className={styles.cta}>
             <span className={`${styles.label} ${styles.ctaText}`}>{c.cta}</span>
           </div>
+          {connect}
         </footer>
       </div>
     );

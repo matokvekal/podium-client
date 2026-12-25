@@ -23,6 +23,7 @@ export interface RideStudioState {
   saved: boolean;
   /** Apply answers from any source. Returns the refusals so a screen can show why. */
   answer(answers: Answer[]): ReturnType<typeof applyAnswers>["rejected"];
+  patch(part: ReviewExtras): void;
   go(questionId: string): void;
   /** Mark a question handled (optional ones the organizer left alone) and optionally move on. */
   done(questionId: string, nextId?: string | null): void;
@@ -33,6 +34,13 @@ export interface RideStudioState {
   /** Write now, without waiting for the debounce. */
   flush(): void;
 }
+
+export type ReviewExtras = Partial<
+  Pick<
+    RideDraft,
+    "place" | "meetingInstructions" | "autoStart" | "autoFinishAfterMin" | "autoFinishAt"
+  >
+>;
 
 export function useRideStudio(options: {
   userId: number;
@@ -121,6 +129,11 @@ export function useRideStudio(options: {
     restored: initial.restored,
     saved,
     answer,
+    /** The review screen's optional extras, which are not conversation questions. */
+    patch: useCallback(
+      (part: ReviewExtras) => update((d) => ({ ...d, ...part, updatedAt: Date.now() })),
+      [update],
+    ),
     go: useCallback((id) => update((d) => goTo(d, id)), [update]),
     done: useCallback(
       (id, nextId) => update((d) => goTo(markAnswered(d, id), nextId ?? d.currentQuestionId)),

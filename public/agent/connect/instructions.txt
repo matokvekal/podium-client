@@ -19,57 +19,69 @@ reads web pages), say so plainly and stop. Do not pretend the ride was created.
 
 1. Never publish without the person's explicit yes to the preview you showed them. The server
    cannot verify their consent; getting it is your responsibility.
-2. If the ride changes after approval, show it again and ask again.
+2. If the ride changes2. If the ride changes after approval, show it again and ask again.
 3. Never invent ride facts.
 4. The token is a secret: only in the Authorization header and protected storage. Never in a URL,
    chat message, log, file in a repository, invitation or QR code. Never ask the person to paste
    it into the chat.
 5. Never ask for the person's Google or EL-NINO password.
 
-## 1. Authorization (one time per 30 days, includes one manual step)
+## 1. Authorization (the person approves you once per 30 days)
 
 First check for a token you already stored: call GET https://el-nino.site/api/v1/agent/me.
-If it succeeds, skip to step 2.
+If it succeeds, skip to the workflow.
 
-The person needs an EL-NINO account (they sign in once at https://el-nino.site).
+Otherwise ask for a connection code. No Authorization header:
 
-LIMITATION: registering a token is not self-service yet. The EL-NINO operator, meaning the person
-who invited them, registers it by hand, once per 30 days.
+    POST /device
+    Content-Type: application/json
 
-Get a token in one of two ways:
+    {"agentName":"<your product name>"}
 
-A. If you can run code: generate it yourself, so no one ever sees it. Run this, store the token
-   in your protected secret storage, and give the person only the hash:
+    201 {"data":{"deviceCode":"...","userCode":"BCDF-GHJK",
+         "verificationUrl":"https://el-nino.site/agent/authorize","expiresIn":600,"interval":5}}
 
-       python -c "import secrets,hashlib,os; t='eln_agent_'+secrets.token_urlsafe(32); f=os.open(os.path.expanduser('~/.elnino-token'), os.O_WRONLY|os.O_CREAT|os.O_EXCL, 0o600); os.write(f, t.encode()); print(hashlib.sha256(t.encode()).hexdigest())"
+Tell the person: "Open https://el-nino.site/agent/authorize, sign in, and enter the code
+BCDF-GHJK." A person new to EL-NINO signs in there with their own account first. Keep
+deviceCode to yourself. Then, every "interval" seconds until the code expires:
 
-B. If you cannot run code but have a secret or credential setting: ask the person to open
-   https://el-nino.site/agent/connect, press "Create a token", paste the token straight into that
-   setting (not into the chat), and copy the hash.
+    POST /device/token
+    Content-Type: application/json
 
-Then ask the person to send the operator: the hash (64 characters, not a secret by itself) and
-the email of their EL-NINO account. Wait for the operator to confirm. Check with GET /me.
+    {"deviceCode":"..."}
 
-If permissions.canCreateRides is false, stop and tell them to ask the operator.
+    400 {"code":"authorization_pending"}   keep waiting
+    403 {"code":"access_denied"}           they refused: stop
+    400 {"code":"expired_token"}           start again with POST /device
+    200 {"data":{"token":"eln_agent_...","scopes":[...],"expiresAt":"..."}}
 
-## 2. Collect the ride
+The token is delivered once. Store it in protected secret storage and never show it to anyone.
+If you have no protected storage, keep it only for this conversation and connect again next time.
 
-Ask for:
-- the GPX file
-- ride title (you may suggest one)
-- date and departure time (assume Israel time unless told otherwise; +02:00 winter, +03:00 summer)
-- meeting location
-- description (optional; you may draft one for approval)
-- visibility: public (listed for everyone), registered (signed-in users), private (invitation only)
+If GET /me then says permissions.canCreateRides is false, their account may not create rides:
+say so and stop.
+
+## The workflow
+
+1. Receive the GPX file and upload it.
+2. Read distance and climb from the answer.
+3. Suggest a meeting point from the answer.
+4. Ask the organizer to confirm or change it.
+5. Ask for, or confirm, the ride title.
+6. Suggest a subtitle and a short invitation text, and offer automatic start and finish.
+7. Show the complete ride and invitation preview.
+8. Apply their corrections.
+9. Publish after their explicit confirmation.
+10. Give them the invitation and sharing links.
 
 Do not ask for distance, climb or start point: the server computes them from the GPX. Reuse
 preferences you already know, and show them in the preview.
 
-## 3. Upload the GPX
+## 2. Upload the GPX
 
 The request body is the file itself: not multipart, not base64, not JSON.
 
-    POST /routes?name=Latrun%20gravel&routeType=gravel
+    POST /routes?name=Latrun%20gravel&routeType=gravel&lang=en
     Authorization: Bearer <token>
     Content-Type: application/gpx+xml
     Idempotency-Key: <new UUID for this action>
@@ -77,11 +89,34 @@ The request body is the file itself: not multipart, not base64, not JSON.
     <GPX bytes>
 
     201 {"data":{"routeId":123,"distanceKm":37.2,"elevationGainM":410,"hasElevation":true,
-         "pointCount":2841,"start":{"lat":31.85,"lon":34.94},"warnings":[]}}
+         "pointCount":2841,"start":{"lat":31.85,"lon":34.94},
+         "startMapUrl":"https://www.openstreetmap.org/...",
+         "suggestedMeetingPlace":"Derekh Latrun, Latrun","warnings":[]}}
 
-UTF-8 GPX, up to 10 MB, 2 to 50,000 points. routeType: road, gravel, mtb, mixed.
+UTF-8 GPX, up to 10 MB, 2 to 50,000 points. routeType: road, gravel, mtb, mixed. lang (en or
+he) is the language of the suggested place name.
 
-## 4. Create a draft
+## 3. Meeting point
+
+The route start and the meeting point are two different things. Show the organizer
+suggestedMeetingPlace together with startMapUrl and ask: "Does the group meet here?"
+
+- suggestedMeetingPlace is a guess from map data. It may be wrong or null. Never use it unasked.
+- If they meet elsewhere, send their place name as meetingPlace, and its coordinates as
+  meetingPoint if you know them for certain. Do not guess coordinates.
+- Ask whether there are meeting instructions ("park behind the petrol station") and send them as
+  meetingInstructions.
+
+## 4. Title, subtitle and invitation text
+
+- The title is the organizer's. Ask for it, or confirm the one they gave. Send it as name,
+  exactly as written: do not rewrite, translate, shorten or decorate it.
+- You may propose a subtitle (up to 120 characters) and an invitationText (up to 280).
+- Use only facts the organizer gave you or the API returned. Do not invent scenery, views,
+  difficulty, pace, surface, coffee stops, support vehicles or anything else.
+- They may edit your proposal or ask for another one.
+
+## 5. Create a draft
 
     POST /rides
     Authorization: Bearer <token>
@@ -89,25 +124,43 @@ UTF-8 GPX, up to 10 MB, 2 to 50,000 points. routeType: road, gravel, mtb, mixed.
     Idempotency-Key: <new UUID>
 
     {"routeId":123,"name":"Friday gravel","startsAt":"2027-01-08T06:30:00+02:00",
-     "meetingPlace":"Latrun junction car park","visibility":"private",
-     "description":"Easy pace, one coffee stop.","activityType":"gravel"}
+     "meetingPlace":"Latrun junction car park","meetingInstructions":"Park behind the station.",
+     "visibility":"private","subtitle":"Friday morning gravel from Latrun",
+     "invitationText":"37 km with 410 m of climbing. Join us on Friday.","language":"en"}
 
-Required: routeId, name, startsAt (ISO 8601 with offset, in the future), meetingPlace,
-visibility. Optional: description, meetingPoint {"lat":..,"lon":..} (default: route start),
-activityType (road, mtb, gravel, running, hiking), country (default IL), durationMin,
-requiresApproval, joinAsRider. Unknown fields are rejected.
+Required: routeId, name, startsAt (ISO 8601 with offset, in the future; assume Israel time unless
+told otherwise, +02:00 winter, +03:00 summer), meetingPlace, visibility: public (listed for
+everyone), registered (signed-in users) or private (invitation only).
+Optional: meetingPoint {"lat":..,"lon":..} (default: route start), meetingInstructions, subtitle,
+invitationText, language (en or he), description (the organizer's own notes), activityType (road,
+mtb, gravel, running, hiking), country (default IL), durationMin, requiresApproval, joinAsRider.
+Unknown fields are rejected.
 
 The response is the preview, with rideId and previewHash. A draft is visible to its owner only.
 
-## 5. Preview and confirm
+## 6. Preview and correct
 
     GET /rides/<rideId>
 
-Show the person: title, date and local time (the API returns UTC), meeting location, visibility,
-distance, climb, description and any warnings. previewUrl opens the draft in the web app for
-them. The app has no Publish button: publishing happens through you. Ask clearly, then wait.
+Show the organizer: title, subtitle, invitation text, date and local time (the API returns UTC),
+meeting place with meetingPointMapUrl, meeting instructions, route start (routeStartMapUrl),
+visibility, distance, climb, description and any warnings. previewUrl opens the invitation
+in the web app for them when they are signed in.
 
-## 6. Publish (only after they say yes)
+For corrections, send only what changes:
+
+    PATCH /rides/<rideId>
+    Authorization: Bearer <token>
+    Content-Type: application/json
+
+    {"meetingPlace":"Gate 2","subtitle":"Early start from Latrun"}
+
+The answer is the new preview with a new previewHash. Show it again. Only drafts can be changed.
+To use a different GPX file, upload it and create a new draft.
+
+## 7. Publish (only after they say yes)
+
+Ask clearly, then wait. The app has no Publish button: publishing happens through you.
 
     POST /rides/<rideId>/publish
     Authorization: Bearer <token>
@@ -118,10 +171,25 @@ them. The app has no Publish button: publishing happens through you. Ask clearly
 
     200 {"data":{"rideId":"...","status":"published","code":"25122026L",
          "eventUrl":"https://el-nino.site/events/...",
-         "inviteUrl":"https://el-nino.site/join/25122026L"}}
+         "inviteUrl":"https://el-nino.site/join/25122026L",
+         "shareMessage":"...","whatsappUrl":"https://wa.me/?text=..."}}
 
-Give them eventUrl and inviteUrl. A QR code, if wanted, encodes inviteUrl. (The digits in the
-code are the creation date, not the ride date.)
+Give them inviteUrl (the invitation), eventUrl, shareMessage and whatsappUrl. A QR code, if
+wanted, encodes inviteUrl. (The digits in the code are the creation date, not the ride date.)
+The invitation picture is made in the web app: open the ride and press "Share ride".
+
+## Automatic start and finish (optional, off by default)
+
+Before publishing, ask the organizer about both, separately:
+
+- "Should the ride start automatically at the departure time?" (autoStart: true)
+- "Should it finish automatically?" Either after a duration (autoFinishAfterMin, 1 to 10080
+  minutes) or at a time (autoFinishAt, ISO 8601 with offset, after the start). Never both.
+
+Send these only after an explicit yes; otherwise leave them out. They may be sent with
+POST /rides or PATCH /rides/<rideId>, appear in the preview, and are covered by previewHash.
+The server acts even when the organizer's phone is off. Only the ride's status changes: it does
+not mean any rider started or completed the route. The organizer can still start or finish by hand.
 
 ## Retries
 
@@ -134,6 +202,7 @@ Every API error is {"code":"...","message":"..."}.
 
 - 400 invalid_request, idempotency_key_required: fix the request; "details" names the field.
 - 401 invalid_token, token_expired, token_revoked: repeat step 1.
+- 409 too_many_connections: they disconnect an assistant at /agent/authorize first.
 - 402 plan_required, 403 missing_scope or forbidden: not permitted; do not work around it.
 - 404 route_not_found, ride_not_found: not this account's, or does not exist.
 - 409 request_in_progress: wait Retry-After seconds, retry with the same key.
@@ -149,9 +218,9 @@ Every API error is {"code":"...","message":"..."}.
 
     DELETE /token        (with the Authorization header) revokes the token at once.
 
-The person can also ask the operator to revoke it.
+The person can also disconnect you at https://el-nino.site/agent/authorize.
 
 ## Not available yet
 
-Editing, cancelling, finding or joining rides, participant lists, route search, and MCP. Use the
+Editing a published ride, cancelling, finding or joining rides, participant lists, route search, and MCP. Use the
 web app for those.

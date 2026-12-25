@@ -3,6 +3,7 @@
 // Kept out of the sheet component so the wording is testable and lives in one place, same
 // reason lib/invite-greeting.ts exists for the banner the recipient then lands on.
 
+import { agentConnectLine } from "./agent-connect";
 import { formatLocalTime } from "./time";
 
 export interface ShareInviteInput {
@@ -65,7 +66,7 @@ export function shareInviteMessage({
   if (when) lines.push(`🗓️ ${when}`);
   if (place) lines.push(`📍 ${place}`);
   if (url) lines.push("", `Tap to join 👉 ${url}`);
-  lines.push("", "See you on the road,", "El Niño Ride");
+  lines.push("", "See you on the road,", "El Niño Ride", "", agentConnectLine());
 
   return lines.join("\n");
 }
@@ -127,7 +128,7 @@ export function shareInviteMessageMulti(input: {
   }
 
   if (input.url) lines.push("", `Pick your ride 👉 ${input.url}`);
-  lines.push("", "See you on the road,", "El Niño Ride");
+  lines.push("", "See you on the road,", "El Niño Ride", "", agentConnectLine());
 
   return lines.join("\n");
 }

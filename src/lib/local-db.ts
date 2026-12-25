@@ -71,6 +71,11 @@ export interface EventSummary {
    *  one — the map pin and Waze/Google-Maps links then fall back to the route's own start
    *  point. Never the route/GPX itself — see EventDetailPage.tsx's routePoint. */
   meetingPoint?: { lat: number; lon: number } | null;
+  /** sql/064 and sql/065; absent on an older server. */
+  meetingInstructions?: string | null;
+  autoStart?: boolean;
+  autoFinishAfterMin?: number | null;
+  autoFinishAt?: string | null;
   /** The organizer's invitation-image overrides (server sql/062), or null/absent = fully
    *  automatic. Overrides only, never ride facts — see src/invitation/types.ts. */
   invitationConfig?: import("../invitation/types").InvitationConfig | null;

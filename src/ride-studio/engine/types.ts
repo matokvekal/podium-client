@@ -63,6 +63,11 @@ export interface RideDraft {
   region: string | null;
   /** Free-text place, e.g. the meeting point or start village. Optional. */
   place: string;
+  /** Optional, set on the review screen (server: sql/064, sql/065). */
+  meetingInstructions: string;
+  autoStart: boolean;
+  autoFinishAfterMin: number | null;
+  autoFinishAt: string | null;
   route: DraftRoute | null;
   /** "YYYY-MM-DDTHH:mm", the organizer's wall-clock time (same shape as the original form). */
   startsAt: string;

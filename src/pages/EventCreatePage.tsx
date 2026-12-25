@@ -104,6 +104,9 @@
  * (see the mandatory-field check inside `submit`).
  */
 
+import { AutomationFields } from "../app/AutomationFields";
+import { MeetingPointSuggestion } from "../app/MeetingPointSuggestion";
+import { type Automation, automationForCreate, NO_AUTOMATION } from "../lib/automation";
 import {
   Accessibility,
   AlertTriangle,
@@ -303,6 +306,10 @@ interface ExistingEvent {
   /** The organizer's meeting-point override (sql/050), or null/absent when there isn't one —
    *  edit mode then starts the picker showing the route's own start point. */
   meetingPoint?: { lat: number; lon: number } | null;
+  meetingInstructions?: string | null;
+  autoStart?: boolean;
+  autoFinishAfterMin?: number | null;
+  autoFinishAt?: string | null;
   /** The organizer's built-in ride-image pick (sql/051), or null/absent when none is chosen —
    *  edit mode then starts the gallery with nothing selected. */
   rideImageKey?: string | null;
@@ -751,6 +758,8 @@ function EventCreateForm() {
   const [meetingPointEditing, setMeetingPointEditing] = useState(false);
   /** The pin's position while the picker is open, uncommitted until "Save meeting point". */
   const [meetingPointDraft, setMeetingPointDraft] = useState<[number, number] | null>(null);
+  const [meetingInstructions, setMeetingInstructions] = useState("");
+  const [automation, setAutomation] = useState<Automation>(NO_AUTOMATION);
   // Required fields that are empty RIGHT NOW — outlined red from the first render, lifted the
   // moment the field is valid, restored if cleared. Save-time errors (a past date, a missing
   // track after a failed copy) still come from the invalid* flags below.
@@ -937,6 +946,12 @@ function EventCreateForm() {
           found.expectedParticipants != null ? String(found.expectedParticipants) : "",
         );
         setMeetingPoint(found.meetingPoint ?? null);
+        setMeetingInstructions(found.meetingInstructions ?? "");
+        setAutomation({
+          autoStart: found.autoStart === true,
+          autoFinishAfterMin: found.autoFinishAfterMin ?? null,
+          autoFinishAt: found.autoFinishAt ?? null,
+        });
       } catch {
         // Cached summary (if any) is already on screen — a failed refresh isn't fatal here.
       } finally {
@@ -1708,6 +1723,9 @@ function EventCreateForm() {
             // The organizer's meeting-point override (sql/050). `null` clears it (falls back to
             // the attached route's own start point); never touches the route/GPX itself.
             meetingPoint,
+            // sql/064 and sql/065: always sent, so clearing them on an edit really does.
+            meetingInstructions: meetingInstructions.trim() || null,
+            ...automation,
             // Ride plan — server columns (sql/022). `null` clears duration / rest stops.
             durationMin,
             restStops,
@@ -1807,6 +1825,10 @@ function EventCreateForm() {
           // The organizer's meeting-point override (sql/050), if they set one before saving.
           // null on every ride that never touched the picker — the default, route.points[0].
           meetingPoint,
+          ...(meetingInstructions.trim()
+            ? { meetingInstructions: meetingInstructions.trim() }
+            : {}),
+          ...automationForCreate(automation),
           // Ride plan — server columns (sql/022). Persisted, so every viewer's card fills its
           // "Est. Time" slot and shows the accessibility marker without a device-local copy.
           durationMin,
@@ -2272,6 +2294,26 @@ function EventCreateForm() {
                 )}
               </div>
             )}
+            {copiedRoute?.points[0] && (
+              <MeetingPointSuggestion
+                point={copiedRoute.points[0]}
+                value={location}
+                onUse={setLocation}
+              />
+            )}
+            <label className={styles.fieldLabel} htmlFor="meetingInstructions">
+              Meeting instructions (optional)
+            </label>
+            <textarea
+              id="meetingInstructions"
+              className={styles.input}
+              dir="auto"
+              rows={2}
+              maxLength={500}
+              value={meetingInstructions}
+              onChange={(e) => setMeetingInstructions(e.target.value)}
+              placeholder="e.g. Park behind the petrol station"
+            />
             {/* Two ways to get a track, side by side and deliberately NOT equal in weight.
                 They used to be one button ("Select map or upload track file") that opened a
                 sheet where the choice was actually made — which put the path almost nobody can
@@ -2821,6 +2863,8 @@ function EventCreateForm() {
                   />
                 </div>
               </div>
+
+              <AutomationFields value={automation} onChange={setAutomation} startsAt={startsAt} />
 
               {/* Ride plan — how long the ride runs and how many rest/regroup stops it has.
                   Shown in the card / detail "Est. Time" slot. Never derived from distance.

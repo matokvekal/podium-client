@@ -27,7 +27,7 @@ import {
 import { TEMPLATES } from "./templates";
 import {
   DESCRIPTION_MAX,
-  HEADLINE_MAX,
+  SUBTITLE_MAX,
   type InvitationConfig,
   type InvitationFacts,
   type InvitationLocale,
@@ -129,6 +129,7 @@ export function InvitationDesigner({
     inv.template.id,
     inv.image.id,
     inv.headline,
+    inv.subtitle,
     inv.description,
     inv.locale,
     inv.when,
@@ -207,8 +208,8 @@ export function InvitationDesigner({
     const seed = ((draft.textSeed ?? 0) + 1) % 10000;
     const t = generateText(facts, inv.locale, seed);
     // New words replace hand edits on purpose: asking for "another" means "not these".
-    set({ textSeed: seed, headline: undefined, description: undefined });
-    setNote(`New wording: “${t.headline}”`);
+    set({ textSeed: seed, headline: undefined, subtitle: undefined, description: undefined });
+    setNote(`New wording: “${t.subtitle}”`);
   }
 
   return (
@@ -425,7 +426,7 @@ export function InvitationDesigner({
                         data-active={inv.locale === l}
                         aria-pressed={inv.locale === l}
                         onClick={() =>
-                          set({ locale: l, headline: undefined, description: undefined })
+                          set({ locale: l, headline: undefined, subtitle: undefined, description: undefined })
                         }
                         data-testid={`invitation-lang-${l}`}
                       >
@@ -434,13 +435,13 @@ export function InvitationDesigner({
                     ))}
                   </div>
                   <label className={styles.field}>
-                    <span>Headline</span>
+                    <span>Subtitle (the title is the ride's name)</span>
                     <input
-                      value={inv.headline}
-                      maxLength={HEADLINE_MAX}
+                      value={inv.subtitle}
+                      maxLength={SUBTITLE_MAX}
                       dir={he ? "rtl" : "ltr"}
-                      onChange={(e) => set({ headline: e.target.value || undefined })}
-                      data-testid="invitation-headline-input"
+                      onChange={(e) => set({ subtitle: e.target.value || undefined, headline: undefined })}
+                      data-testid="invitation-subtitle-input"
                     />
                   </label>
                   <label className={styles.field}>

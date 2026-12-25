@@ -29,6 +29,7 @@
  */
 
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { Avatar } from "../app/Avatar";
 import { UserModeToggle } from "../app/UserModeToggle";
 import { useMyIdentity } from "../app/useMyIdentity";
@@ -109,6 +110,13 @@ export function AccountPage() {
           <UserModeToggle />
         </div>
       )}
+
+      <div className="card stack">
+        <p>AI assistants</p>
+        <Link className="button button--quiet" to="/agent/authorize">
+          Connect or disconnect an assistant
+        </Link>
+      </div>
 
       <div className="card stack">
         <p className="muted" style={{ margin: 0, fontWeight: "var(--weight-medium)" }}>

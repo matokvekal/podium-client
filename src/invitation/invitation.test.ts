@@ -15,7 +15,7 @@ import { isCustomized, resolveInvitation } from "./resolve";
 import { invitationCaption, whatsappUrl } from "./share";
 import { TEMPLATES } from "./templates";
 import { facts0 } from "./testFacts";
-import { DESCRIPTION_MAX, HEADLINE_MAX, TEMPLATE_IDS } from "./types";
+import { DESCRIPTION_MAX, SUBTITLE_MAX, TEMPLATE_IDS } from "./types";
 
 const manifest = JSON.parse(readFileSync("public/images/invitations/manifest.json", "utf8"));
 const GALLERY = parseManifest(manifest);
@@ -127,13 +127,13 @@ describe("templates", () => {
 describe("copy", () => {
   it("is deterministic and changes with the seed", () => {
     expect(generateText(facts0, "en", 2)).toEqual(generateText(facts0, "en", 2));
-    expect(generateText(facts0, "en", 0).headline).not.toBe(generateText(facts0, "en", 1).headline);
+    expect(generateText(facts0, "en", 0).subtitle).not.toBe(generateText(facts0, "en", 1).subtitle);
   });
   it("respects the server's length limits in both languages", () => {
     for (const l of ["en", "he"] as const)
       for (let s = 0; s < 20; s++) {
         const t = generateText(facts0, l, s);
-        expect(t.headline.length).toBeLessThanOrEqual(HEADLINE_MAX);
+        expect(t.subtitle.length).toBeLessThanOrEqual(SUBTITLE_MAX);
         expect(t.description.length).toBeLessThanOrEqual(DESCRIPTION_MAX);
       }
   });
@@ -158,7 +158,9 @@ describe("resolveInvitation", () => {
     });
     expect(custom.template.id).toBe("the_experience");
     expect(custom.image.id).toBe("col_dead_sea_road");
-    expect(custom.headline).toBe("Mine");
+    expect(custom.headline).toBe(facts0.name); // the title is never replaced
+    expect(custom.subtitle).toBe("Mine"); // a legacy saved headline
+    expect(resolveInvitation(facts0, { headline: "Old", subtitle: "New" }).subtitle).toBe("New");
     expect(custom.description).toBe(
       auto.description === custom.description ? auto.description : custom.description,
     );

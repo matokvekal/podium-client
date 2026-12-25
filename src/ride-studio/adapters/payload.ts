@@ -7,6 +7,7 @@
  * must not be refactored. Instead the e2e suite proves the two produce the same stored ride.
  */
 
+import { automationForCreate } from "../../lib/automation";
 import { descriptionForRequest } from "../../lib/event-limits";
 import type { RideDraft } from "../engine/types";
 
@@ -21,6 +22,10 @@ export interface CreateRideBody {
   visibility: "public" | "private";
   startsAt: string;
   location?: string;
+  meetingInstructions?: string;
+  autoStart?: boolean;
+  autoFinishAfterMin?: number | null;
+  autoFinishAt?: string | null;
   region?: string;
   country: string;
   description: string | null;
@@ -80,6 +85,10 @@ export function buildCreateBody(draft: RideDraft): CreateRideBody {
     // device's own time zone — exactly how the original form converts it.
     startsAt: startsAt.toISOString(),
     ...(location ? { location } : {}),
+    ...(draft.meetingInstructions.trim()
+      ? { meetingInstructions: draft.meetingInstructions.trim() }
+      : {}),
+    ...automationForCreate(draft),
     ...(draft.country === "IL" && draft.region ? { region: draft.region } : {}),
     country: draft.country,
     description: descriptionForRequest(draft.description),

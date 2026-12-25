@@ -90,13 +90,23 @@
   letter-spacing: 0.26em;
   color: var(--ink);
 }
+/* The title is printed exactly as the organizer wrote it: no forced capitals. */
 .headline {
-  /* the mock-ups set the title in capitals */
-  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
-.rtl .headline {
-  text-transform: none;
+.root h1.headline[data-long="yes"] {
+  font-size: 48px;
+}
+.root h1.headline[data-long="very"] {
+  font-size: 34px;
+}
+.root .connect {
+  width: 100%;
+  margin-top: 14px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--secondary);
 }
 
 /* ───────────── 1 · Italian Escape ───────────── */
@@ -508,6 +518,12 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.experience .kicker {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--secondary);
 }
 .experience h1 {
   font-size: 62px;

@@ -4,6 +4,9 @@
  * pressed — including everything on this screen.
  */
 
+import { AutomationFields } from "../../app/AutomationFields";
+import { MeetingPointSuggestion } from "../../app/MeetingPointSuggestion";
+import type { ReviewExtras } from "./useRideStudio";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { config } from "../../lib/config";
@@ -79,6 +82,7 @@ export function ReviewScreen({
   error,
   coverLabel,
   onChangeCover,
+  onPatch,
   onEdit,
   onBack,
   onCreate,
@@ -91,6 +95,7 @@ export function ReviewScreen({
   /** The chosen cover's name, or null for none. */
   coverLabel: string | null;
   onChangeCover: () => void;
+  onPatch: (part: ReviewExtras) => void;
   onEdit: (questionId: string) => void;
   onBack: () => void;
   onCreate: () => void;
@@ -129,6 +134,33 @@ export function ReviewScreen({
           </button>
         </div>
       </div>
+
+      {draft.route?.route.points[0] ? (
+        <MeetingPointSuggestion
+          point={draft.route.route.points[0]}
+          value={draft.place}
+          onUse={(place) => onPatch({ place })}
+          locale={locale}
+        />
+      ) : null}
+      <label className="stack" style={{ gap: 4 }}>
+        {locale === "he" ? "הוראות מפגש (לא חובה)" : "Meeting instructions (optional)"}
+        <textarea
+          dir="auto"
+          rows={2}
+          maxLength={500}
+          value={draft.meetingInstructions}
+          onChange={(e) => onPatch({ meetingInstructions: e.target.value })}
+        />
+      </label>
+      <AutomationFields
+        value={draft}
+        onChange={({ autoStart, autoFinishAfterMin, autoFinishAt }) =>
+          onPatch({ autoStart, autoFinishAfterMin, autoFinishAt })
+        }
+        startsAt={draft.startsAt}
+        locale={locale}
+      />
 
       {missing.length > 0 ? (
         <div className={styles.missing} role="status">

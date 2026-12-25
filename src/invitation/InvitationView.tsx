@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import { AgentConnectNote } from "../app/AgentConnectNote";
 import { ElevationProfile } from "../app/ElevationProfile";
 import { RideStopsSection } from "../app/RideStopsSection";
+import { automationSummary } from "../lib/automation";
 import type { EventRoute } from "../lib/event-route";
 import type { LinkedRide } from "../lib/local-db";
 import { savedInvitationFor } from "./api";
@@ -20,7 +21,16 @@ import { InvitationPreview } from "./StitchInvitation";
 import { useGallery } from "./useGallery";
 
 interface InvitationViewProps {
-  ride: InvitationSource & { description?: string | null; linkedRides?: LinkedRide[] };
+  ride: InvitationSource & {
+    description?: string | null;
+    linkedRides?: LinkedRide[];
+    meetingInstructions?: string | null;
+    autoStart?: boolean;
+    autoFinishAfterMin?: number | null;
+    autoFinishAt?: string | null;
+  };
+  /** Set once the ride is over or cancelled: there is nothing left to join or share. */
+  over?: "finished" | "cancelled" | null;
   route: EventRoute | null;
   rideStops: Parameters<typeof RideStopsSection>[0]["stopsState"];
   wazeHref: string | null;
@@ -48,6 +58,7 @@ export function InvitationView({
   onShare,
   onDownloadGpx,
   riderBar,
+  over = null,
 }: InvitationViewProps) {
   const gallery = useGallery();
   const distanceKm = ride.distanceKm ?? route?.distanceKm ?? null;
@@ -61,7 +72,12 @@ export function InvitationView({
 
   return (
     <section className={styles.page} data-testid="invitation-view">
-      {greeting && <p className={styles.greeting}>{greeting}</p>}
+      {over && (
+        <p className={styles.greeting} role="status">
+          {over === "cancelled" ? "This ride was cancelled." : "This ride has finished."}
+        </p>
+      )}
+      {greeting && !over && <p className={styles.greeting}>{greeting}</p>}
 
       {/* The poster is a picture of the invitation: one labelled image, so its own headings do
           not compete with the page's. */}
@@ -93,9 +109,17 @@ export function InvitationView({
           </Link>
         )}
         <Link className="button button--quiet" to={detailsHref}>
-          {isOwner ? "Edit / manage ride" : "Ride details & riders"}
+          {isOwner ? "Edit" : "Ride details & riders"}
         </Link>
       </div>
+
+      {isOwner &&
+        !over &&
+        automationSummary(ride, ride.startsAt ?? null).map((line) => (
+          <p key={line} className={styles.organizer} data-testid="automation-status">
+            {line}
+          </p>
+        ))}
 
       <dl className={styles.facts}>
         {starts && (
@@ -118,12 +142,17 @@ export function InvitationView({
         {climbM != null && <Fact label="Climb" value={`${climbM} m`} />}
       </dl>
 
-      {(ride.location || wazeHref) && (
+      {(ride.location || ride.meetingInstructions || wazeHref) && (
         <div className="card stack">
           <p className={styles.label}>
             <MapPin width={14} height={14} aria-hidden="true" /> Meeting point
           </p>
           {ride.location && <p dir="auto">{ride.location}</p>}
+          {ride.meetingInstructions && (
+            <p className={styles.description} dir="auto" data-testid="meeting-instructions">
+              {ride.meetingInstructions}
+            </p>
+          )}
           {wazeHref && (
             <a className="button button--quiet" href={wazeHref} target="_blank" rel="noreferrer">
               Navigate with Waze

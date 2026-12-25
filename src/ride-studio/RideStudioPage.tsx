@@ -233,6 +233,7 @@ function Studio({ userId, profileCountry }: { userId: number; profileCountry: st
               error={createError}
               coverLabel={resolveRideImage(catalog, draft.coverKey)?.label ?? null}
               onChangeCover={() => setCoverOpen(true)}
+              onPatch={studio.patch}
               onEdit={(id) => studio.go(id)}
               onBack={onBack}
               onCreate={onCreate}

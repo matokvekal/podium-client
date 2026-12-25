@@ -15,7 +15,9 @@ import type { InvitationConfig, InvitationFacts, InvitationLocale } from "./type
 export interface ResolvedInvitation {
   template: Template;
   image: GalleryImage;
+  /** The ride's own name, exactly. */
   headline: string;
+  subtitle: string;
   description: string;
   locale: InvitationLocale;
   seed: number;
@@ -70,7 +72,7 @@ export function resolveInvitation(
   const cfg = config ?? {};
   const locale = cfg.locale ?? defaultLocale();
   const seed = cfg.textSeed ?? 0;
-  const auto = generateText(facts, locale, seed, templateById(cfg.template).id);
+  const auto = generateText(facts, locale, seed);
   const he = locale === "he";
   const stats: ResolvedInvitation["stats"] = [];
   if (facts.distanceKm != null && facts.distanceKm > 0)
@@ -85,7 +87,8 @@ export function resolveInvitation(
     image:
       galleryImage(cfg.imageId, gallery) ??
       autoImage(facts.region, facts.activityType, facts.code, gallery),
-    headline: cfg.headline ?? auto.headline,
+    headline: facts.name,
+    subtitle: cfg.subtitle ?? cfg.headline ?? auto.subtitle,
     description: cfg.description ?? auto.description,
     locale,
     seed,

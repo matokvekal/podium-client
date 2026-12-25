@@ -21,13 +21,15 @@ export interface InvitationConfig {
   v?: 1;
   template?: TemplateId;
   imageId?: string;
+  /** Legacy (the title is now always the ride's name): an old value is shown as the subtitle. */
   headline?: string;
+  subtitle?: string;
   description?: string;
   textSeed?: number;
   locale?: InvitationLocale;
 }
 
-export const HEADLINE_MAX = 80;
+export const SUBTITLE_MAX = 120;
 export const DESCRIPTION_MAX = 280;
 
 /** Everything about the ride the invitation prints. Always derived, never stored. */

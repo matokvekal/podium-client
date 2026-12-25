@@ -1,13 +1,15 @@
+import { agentConnectLine } from "../lib/agent-connect";
 import type { ResolvedInvitation } from "./resolve";
 
 /** The caption that travels with the picture (and is the whole message when only text can go).
  *  The join URL is INSIDE the text, never a separate `url` share field: WhatsApp drops or
  *  duplicates a separate url when files are attached. */
 export function invitationCaption(inv: ResolvedInvitation, url: string): string {
-  const lines = [inv.headline, "", inv.description];
+  const lines = [inv.headline, inv.subtitle, "", inv.description];
   if (inv.when) lines.push("", `🗓️ ${inv.when}`);
   if (inv.place) lines.push(`📍 ${inv.place}`);
   lines.push("", `${inv.locale === "he" ? "להצטרפות" : "Join"} 👉 ${url}`);
+  lines.push("", agentConnectLine(inv.locale));
   return lines.join("\n");
 }
 

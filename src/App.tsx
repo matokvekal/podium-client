@@ -37,6 +37,7 @@ import { TracksPage } from "./pages/TracksPage";
 import { EntryChoicePage } from "./ride-studio/EntryChoicePage";
 import { RideStudioPage } from "./ride-studio/RideStudioPage";
 import { StudioGate } from "./ride-studio/StudioGate";
+import { AgentAuthorizePage } from "./pages/AgentAuthorizePage";
 import { RouteBuilderPage } from "./route-builder/RouteBuilderPage";
 import { useUserModeStore } from "./store/userModeStore";
 
@@ -138,6 +139,15 @@ export function App() {
         {/* Terms & Conditions — a standalone legal document, no shell, open to everyone. Linked
             from the sign-in screen's "I agree" checkbox (LoginPage.tsx). */}
         <Route path="/terms" element={<TermsPage />} />
+
+        <Route
+          path="/agent/authorize"
+          element={
+            <RequireAuth>
+              <AgentAuthorizePage />
+            </RequireAuth>
+          }
+        />
 
         <Route
           path="/account/setup"

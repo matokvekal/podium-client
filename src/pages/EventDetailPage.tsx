@@ -88,6 +88,7 @@ import { useRideStops } from "../app/useRideStops";
 import { WindStrip } from "../app/WindStrip";
 import { useAuth } from "../auth/AuthContext";
 import { InvitationView } from "../invitation/InvitationView";
+import { automationSummary } from "../lib/automation";
 import { ApiError, apiRequest } from "../lib/api-client";
 import { arrivalLabel, isAutoArrival } from "../lib/arrival";
 import { canAddToCalendar, downloadEventIcs } from "../lib/calendar-ics";
@@ -1455,9 +1456,10 @@ export function EventDetailPage() {
     </Suspense>
   );
 
-  // A ride that is over or cancelled has nothing to invite anyone to: it keeps the full page,
-  // which holds its results.
-  if (!detailsView && displayStatus !== "finished" && displayStatus !== "cancelled") {
+  // Every direct link opens the invitation; results and management live behind ?view=details.
+  if (!detailsView) {
+    const over =
+      displayStatus === "finished" || displayStatus === "cancelled" ? displayStatus : null;
     return (
       <>
         <InvitationView
@@ -1470,9 +1472,10 @@ export function EventDetailPage() {
           isOwner={event.isOwner}
           liveHref={displayStatus === "live" && canSeeLive ? `/events/live/${event.id}` : null}
           detailsHref={`/events/${event.id}?view=details`}
-          onShare={canShare ? () => setShareOpen(true) : null}
+          onShare={canShare && !over ? () => setShareOpen(true) : null}
+          over={over}
           onDownloadGpx={downloadRouteGpx}
-          riderBar={riderBar}
+          riderBar={over ? null : riderBar}
         />
         {shareSheet}
       </>
@@ -1487,6 +1490,19 @@ export function EventDetailPage() {
           above the hero rather than text laid over the photo: a cover image can be any colour,
           and the hero's scrim is nearly clear at the top, so overlaid text would be a coin
           toss on legibility. */}
+      {event.isOwner &&
+        displayStatus !== "finished" &&
+        displayStatus !== "cancelled" &&
+        automationSummary(event, event.startsAt ?? null).map((line) => (
+          <p key={line} className={styles.inviteRibbon} data-testid="automation-status">
+            {line}
+          </p>
+        ))}
+      {event.meetingInstructions && (
+        <p className={styles.inviteRibbon} dir="auto">
+          {event.meetingInstructions}
+        </p>
+      )}
       {inviteLine && (
         <p className={styles.inviteRibbon}>
           <Ticket className={styles.inviteRibbonIcon} aria-hidden="true" />

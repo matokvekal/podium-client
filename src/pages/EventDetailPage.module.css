@@ -1439,3 +1439,18 @@
   color: inherit;
   text-decoration: underline;
 }
+
+/* The ride's blocks as they sit on the invitation: same spacing as .body, without its padding.
+   The Switch ride chip was drawn over the hero photo, so it gets a solid backing here. */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.summary .linkedChip {
+  align-self: center;
+  margin-top: 0;
+  background: #0b1526;
+}
+

@@ -45,6 +45,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { savedInvitationFor } from "../invitation/api";
 import { type InvitationSource, invitationFacts } from "../invitation/facts";
 import type { InvitationConfig } from "../invitation/types";
+import { useDepartureWeather } from "../invitation/useDepartureWeather";
 import { config } from "../lib/config";
 import { shareLinkPath } from "../lib/link-group";
 import {
@@ -99,6 +100,7 @@ export function ShareEventSheet({
   const [savedInvitation, setSavedInvitation] = useState<InvitationConfig | null>(
     invitation ? savedInvitationFor(invitation.ride.id, invitation.ride.invitationConfig) : null,
   );
+  const weather = useDepartureWeather(invitation?.ride);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState<"invite" | "link" | null>(null);
 
@@ -206,7 +208,7 @@ export function ShareEventSheet({
       <Suspense fallback={null}>
         <InvitationDesigner
           eventId={invitation.ride.id}
-          facts={invitationFacts(invitation.ride)}
+          facts={invitationFacts({ ...invitation.ride, weather })}
           saved={savedInvitation}
           canEdit={invitation.canEdit}
           url={joinUrl}

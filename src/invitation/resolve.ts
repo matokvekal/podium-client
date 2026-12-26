@@ -11,6 +11,7 @@ import { generateText } from "./copy";
 import { autoImage, type GalleryImage, galleryImage, getGallery } from "./gallery";
 import { type Template, templateById } from "./templates";
 import type { InvitationConfig, InvitationFacts, InvitationLocale } from "./types";
+import { weatherLine } from "./weather";
 
 export interface ResolvedInvitation {
   template: Template;
@@ -30,6 +31,8 @@ export interface ResolvedInvitation {
   distanceText: string | null;
   climbText: string | null;
   place: string | null;
+  /** "⛅ Partly cloudy · 18°C · Wind 12 km/h from NW", or null. */
+  weatherText: string | null;
   stats: { label: string; value: string }[];
 }
 
@@ -103,6 +106,7 @@ export function resolveInvitation(
         ? `${Math.round(facts.elevationGain).toLocaleString("en-US")} ${he ? "מ׳" : "m"}`
         : null,
     place: facts.location?.trim() || null,
+    weatherText: facts.weather ? weatherLine(facts.weather, locale) : null,
     stats,
   };
 }

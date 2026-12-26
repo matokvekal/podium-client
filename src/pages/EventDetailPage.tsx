@@ -88,9 +88,9 @@ import { useRideStops } from "../app/useRideStops";
 import { WindStrip } from "../app/WindStrip";
 import { useAuth } from "../auth/AuthContext";
 import { InvitationView } from "../invitation/InvitationView";
-import { automationSummary } from "../lib/automation";
 import { ApiError, apiRequest } from "../lib/api-client";
 import { arrivalLabel, isAutoArrival } from "../lib/arrival";
+import { automationSummary } from "../lib/automation";
 import { canAddToCalendar, downloadEventIcs } from "../lib/calendar-ics";
 import { config } from "../lib/config";
 import { useConnectivityStore } from "../lib/connectivity";
@@ -1457,25 +1457,626 @@ export function EventDetailPage() {
   );
 
   // Every direct link opens the invitation; results and management live behind ?view=details.
+  const alerts = (
+    <>
+      {error && (
+        <p className="banner banner--error" role="alert">
+          {error}
+        </p>
+      )}
+      {redirectMessage && <p className="banner">{redirectMessage}</p>}
+    </>
+  );
+
+  const statStrip = (
+    <>
+      {/* --- stat strip -------------------------------------------------------------------
+            The SAME set the list card (EventCard.tsx) shows, from the SAME fields, so opening a
+            ride from its card never loses information: Distance, Elevation, Est. Time,
+            Difficulty, plus Weather here (the card has no room for it).
+
+            A missing value shows "—" rather than dropping the tile — matching the card, and so
+            the layout doesn't jump as `results`/`forecast` resolve. Est. Time reads "soon":
+            there is still no duration field anywhere (event or route), so it is a placeholder,
+            not data. Weather is real Open-Meteo (lib/weather.ts) or "No data" — never invented.
+            -------------------------------------------------------------------------------- */}
+      <div className={styles.statStrip}>
+        <div className={styles.statTile}>
+          <DistanceIcon className={styles.statTileIcon} aria-hidden="true" />
+          <span className={styles.statTileValue}>
+            {distanceKm != null ? `${distanceKm} km` : "—"}
+          </span>
+          <span className={styles.statTileLabel}>Distance</span>
+        </div>
+        <div className={styles.statTile}>
+          <Mountain className={styles.statTileIcon} aria-hidden="true" />
+          <span className={styles.statTileValue}>{climbM != null ? `${climbM} m` : "—"}</span>
+          <span className={styles.statTileLabel}>Elevation</span>
+        </div>
+        <div className={styles.statTile}>
+          {level ? (
+            <span className={styles.levelBars} aria-hidden="true">
+              {LEVELS.map((l, i) => (
+                <span
+                  key={l.value}
+                  className={styles.levelBar}
+                  data-level={l.value}
+                  data-filled={i <= levelIndex}
+                  style={{ height: `${6 + i * 3}px` }}
+                />
+              ))}
+            </span>
+          ) : null}
+          <span className={styles.statTileValue}>
+            {level ? levelLabelFor(level, activityType) : "—"}
+          </span>
+          <span className={styles.statTileLabel}>{levelHeadingFor(activityType)}</span>
+        </div>
+        {/* TERRAIN — what the ground is, which Level does not answer. The tile carries the
+              grade's own description ("Tight switchbacks, drops, rock sections") as its title,
+              because on the ride's own page a rider is deciding what tyres to fit. */}
+        {terrainGrade && (
+          <div
+            className={styles.statTile}
+            title={terrainDescriptionFor(terrainGrade, activityType)}
+          >
+            <span className={styles.levelBars} aria-hidden="true">
+              {TERRAIN_GRADES.map((grade, i) => (
+                <span
+                  key={grade}
+                  className={styles.terrainBar}
+                  data-filled={grade <= terrainGrade}
+                  style={{ height: `${6 + i * 3}px` }}
+                />
+              ))}
+            </span>
+            <span className={styles.statTileValue}>
+              {terrainLabelFor(terrainGrade, activityType)}
+            </span>
+            <span className={styles.statTileLabel}>Terrain</span>
+          </div>
+        )}
+        {/* ROUTE DIFFICULTY / SEASON / SHADE — mtb and gravel, only where stated (sql/041). */}
+        {trailMeta?.routeDifficulty && (
+          <div className={styles.statTile}>
+            <span className={styles.statTileValue}>
+              {ROUTE_DIFFICULTY_LABEL[trailMeta.routeDifficulty]}
+            </span>
+            <span className={styles.statTileLabel}>Route difficulty</span>
+          </div>
+        )}
+        {trailMeta?.season && (
+          <div className={styles.statTile}>
+            <span className={styles.statTileValue}>{TRAIL_SEASON_LABEL[trailMeta.season]}</span>
+            <span className={styles.statTileLabel}>Season</span>
+          </div>
+        )}
+        {trailMeta?.shade && (
+          <div className={styles.statTile}>
+            <span className={styles.statTileValue}>{TRAIL_SHADE_LABEL[trailMeta.shade]}</span>
+            <span className={styles.statTileLabel}>Shade</span>
+          </div>
+        )}
+        <div
+          className={styles.statTile}
+          data-pending={durationText ? undefined : true}
+          title={
+            statedDuration
+              ? undefined
+              : estimatedMin
+                ? "Estimated from distance, climb and terrain — the organizer hasn't stated a time yet"
+                : undefined
+          }
+        >
+          <span className={styles.statTileValue}>{durationText || "soon"}</span>
+          <span className={styles.statTileLabel}>Est. Time</span>
+        </div>
+        <div className={styles.statTile} data-pending={!forecast || undefined}>
+          <span className={styles.statTileValue}>
+            {forecast
+              ? `${Math.round((forecast.tempMinC + forecast.tempMaxC) / 2)}°${forecast.emoji ? ` ${forecast.emoji}` : ""}`
+              : "No data"}
+          </span>
+          <span className={styles.statTileLabel}>Weather</span>
+        </div>
+      </div>
+    </>
+  );
+
+  const chipRow = (
+    <>
+      {/* --- chip row: surface / visibility / approval, with the safety checklist pinned to
+            the right of the same row (asked for directly — riders read it as one status line:
+            what this ride is, and whether the reader is ready for it). ---------------------- */}
+      <div className={styles.chipSafetyRow}>
+        <div className={styles.chipRow}>
+          {/* The reference design's three chips. Status is NOT repeated here — the hero
+                already carries it, and the mock's chip row doesn't show it. Difficulty moved
+                into the stat strip above, where the mock puts it.
+
+                "Approval Required" is shown to everyone now, not just the owner:
+                requiresApproval is real data on this response, and whether joining needs
+                approval is exactly what a rider deciding to tap "I'M IN" needs to know. */}
+          {activityType && ActivityIcon && (
+            <span className={styles.chip} data-surface={activityType}>
+              <ActivityIcon width={13} height={13} aria-hidden="true" />
+              {SURFACE_TYPE_LABEL[activityType]}
+            </span>
+          )}
+          <span className={styles.chip} data-kind={event.visibility}>
+            {event.visibility === "private" ? "Private" : "Public"}
+          </span>
+          {event.isAccessible && (
+            <span
+              className={styles.chip}
+              data-kind="accessible"
+              title="The organizer marked this ride suitable for riders who need assistance"
+            >
+              <Accessibility width={13} height={13} aria-hidden="true" />
+              Accessible
+            </span>
+          )}
+          {/* Shown only when the organizer ticked it — see the same chip on EventCard for why
+                there is no negative form of this badge. */}
+          {event.hasSupportVehicle && (
+            <span
+              className={styles.chip}
+              data-kind="support"
+              title="The organizer states a support vehicle follows this ride"
+            >
+              <Truck width={13} height={13} aria-hidden="true" />
+              Support vehicle
+            </span>
+          )}
+          {restStopsShown != null && (
+            <span className={styles.chip} data-kind="rest" title="Planned rest / regroup stops">
+              <Coffee width={13} height={13} aria-hidden="true" />
+              {restStopsShown === 0
+                ? "No rest stops"
+                : `${restStopsShown} rest ${restStopsShown === 1 ? "stop" : "stops"}`}
+            </span>
+          )}
+          {event.requiresApproval && (
+            <span
+              className={styles.chip}
+              data-kind="approval"
+              title="Riders who join must be approved before they're in"
+            >
+              Approval Required
+            </span>
+          )}
+          {displayStatus === "cancelled" && (
+            <span className={styles.chip} data-kind="cancelled">
+              Cancelled
+            </span>
+          )}
+          {event.isPaused && (
+            <span
+              className={styles.chip}
+              data-kind="paused"
+              title="The organizer has paused live tracking"
+            >
+              Paused
+            </span>
+          )}
+          {eventFull && (
+            <span
+              className={styles.chip}
+              data-kind="full"
+              title="This event has reached its participant limit"
+            >
+              Event Full
+            </span>
+          )}
+        </div>
+
+        {/* Safety checklist — a quiet link, same list the create form opens. A rider (never
+              the creator, never a rejected sign-up) gets a personal status and can tick items
+              off — but only before the ride is over: it's pre-ride kit prep, so once the ride
+              has finished or been cancelled there is nothing left to prepare for, and the
+              rider goes back to the plain read-only link like everyone else. Its own status
+              pill is still the same red/amber/green mood as always — see
+              SafetyChecklistLink.tsx — just parked here instead of on its own line. */}
+        <SafetyChecklistLink
+          trackFor={
+            event.myParticipant != null &&
+            event.myParticipant.registrationStatus !== "rejected" &&
+            !event.isOwner &&
+            profile?.id != null &&
+            eventId &&
+            displayStatus !== "finished" &&
+            displayStatus !== "cancelled"
+              ? { userId: profile.id, rideId: eventId }
+              : null
+          }
+        />
+      </div>
+    </>
+  );
+
+  const infoStrip = (
+    <>
+      {/* --- info strip -------------------------------------------------------------------
+            The mock's four-cell strip: Start · Area · Meeting Point · Participants. Moved up
+            here (asked for directly — riders kept asking "where is the meeting point" even
+            with the drive-there button up in the hero) instead of waiting behind the route
+            fetch below: every field it reads (event.startsAt/location/area/participantCount)
+            already came down with the event itself, nothing here needs `results`.
+
+            FINISH is not rendered. The mock shows "~ 09:15 AM", which is the start plus an
+            estimated duration — and no duration exists anywhere (see the stat strip above). An
+            estimated finish on a group ride is the kind of number people plan pickups around,
+            so it is absent rather than guessed.
+
+            PARTICIPANTS is the bare joined count for EVERY viewer, organizer included — "7",
+            never "7 / 300". No denominator is shown here at all: not the organizer's account
+            cap (user_limits.participants_per_event, which the server still enforces on join),
+            and not their expected turnout (events.expected_participants). The cap belongs on
+            the account/plan screens, not on the ride.
+
+            Each cell renders only with a real value, and the strip disappears when none of
+            them do. ------------------------------------------------------------------------ */}
+      {(event.startsAt || event.location || event.area || event.participantCount != null) && (
+        <div className={styles.infoStrip}>
+          {event.startsAt && (
+            <div className={styles.infoCell}>
+              <span className={styles.infoCellHead}>
+                <CalendarDays width={13} height={13} aria-hidden="true" />
+                Start
+              </span>
+              <span className={styles.infoCellValue}>{formatLocalDateTime(event.startsAt)}</span>
+              {canAddToCalendar(event) && (
+                <span className={styles.infoCellLinks}>
+                  <button
+                    type="button"
+                    className={`${styles.navLink} ${styles.calendarBtn}`}
+                    onClick={() =>
+                      downloadEventIcs({
+                        id: event.id,
+                        name: event.name,
+                        startsAt: event.startsAt,
+                        endsAt: event.endsAt,
+                        location: event.location,
+                        url: `${config.shareBaseUrl}/events/${event.id}`,
+                      })
+                    }
+                  >
+                    <CalendarPlus width={12} height={12} aria-hidden="true" />
+                    Add to Calendar
+                  </button>
+                </span>
+              )}
+            </div>
+          )}
+          {event.area && (
+            <div className={styles.infoCell}>
+              <span className={styles.infoCellHead}>
+                <MapPinned width={13} height={13} aria-hidden="true" />
+                Area
+              </span>
+              <span className={styles.infoCellValue}>{event.area}</span>
+            </div>
+          )}
+          {(event.location || event.meetingPoint) && (
+            <div className={styles.infoCell}>
+              <span className={styles.infoCellHead}>
+                <MapPin width={13} height={13} aria-hidden="true" />
+                Meeting Point
+              </span>
+              {/* `location` is now the meeting-point's own description too — the Edit Ride
+                    picker writes both together (see EventCreatePage.tsx's "Change meeting
+                    point"). The generic fallback only shows if the organizer set a custom pin
+                    but left the description blank; it never papers over a real one. Bigger than
+                    the strip's other values (asked for directly) — this is the one line riders
+                    keep hunting for. */}
+              <span className={`${styles.infoCellValue} ${styles.meetingPointValue}`}>
+                {event.location || (event.meetingPoint ? "Custom meeting point" : null)}
+              </span>
+              {(wazeHref || googleMapsHref) && (
+                <span className={styles.infoCellLinks}>
+                  {wazeHref && (
+                    <a
+                      href={wazeHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.navLink}
+                      aria-label="Navigate with Waze"
+                    >
+                      <Navigation width={12} height={12} aria-hidden="true" />
+                      Waze
+                    </a>
+                  )}
+                  {googleMapsHref && (
+                    <a
+                      href={googleMapsHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.navLink}
+                      aria-label="Navigate with Google Maps"
+                    >
+                      <MapPin width={12} height={12} aria-hidden="true" />
+                      Maps
+                    </a>
+                  )}
+                </span>
+              )}
+            </div>
+          )}
+          <div className={styles.infoCell}>
+            <span className={styles.infoCellHead}>
+              <Users width={13} height={13} aria-hidden="true" />
+              Participants
+            </span>
+            {/* "at ride page we will see participants only and not how many from total
+                  places" — so the count stands alone for the organizer too. maxParticipants is
+                  still read above for the full/join gating; it is just never printed. */}
+            <span className={styles.infoCellValue}>{`${participantCount} participants`}</span>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  const conditions = (
+    <>
+      {/* --- conditions -------------------------------------------------------------------
+            Real weather only (lib/weather.ts, Open-Meteo). Two badges used to sit beside it —
+            "Air: Good" and "Roads clear" — both invented from a hash of the event id because no
+            provider exists for either. A fabricated air-quality or traffic reading on a real
+            ride is a safety claim this app cannot back up, and a rider cannot tell it apart from
+            a measurement. Removed rather than replaced with a placeholder; when a real provider
+            is wired up, add them back reading it. The card only appears when there is something
+            real to show. `forecast` is its own state (not `results`), so this never waits on
+            the route fetch below. --------------------------------------------------------- */}
+      {forecast && (
+        <div className="card stack">
+          <p className={styles.infoLabel}>Conditions</p>
+          <p
+            className="muted row"
+            style={{ margin: 0, gap: "6px", flexWrap: "wrap" }}
+            title={forecast.label}
+          >
+            <span aria-hidden="true" style={{ fontSize: "1.1em" }}>
+              {forecast.emoji}
+            </span>
+            {forecast.source === "historical" ? "Recorded" : "Forecast"}: {forecast.label} ·{" "}
+            {forecast.tempMinC}°–{forecast.tempMaxC}°C
+            {forecast.cloudCoverPct != null && ` · ${forecast.cloudCoverPct}% cloud`}
+            {forecast.windSpeedKmh != null && ` · ${forecast.windSpeedKmh} km/h wind`}
+            {forecast.precipitationChancePct != null &&
+              ` · ${forecast.precipitationChancePct}% rain`}
+            {!!forecast.precipitationMm && ` (${forecast.precipitationMm} mm)`}
+            {!!forecast.snowfallCm && ` · ${forecast.snowfallCm} cm snow`}
+          </p>
+        </div>
+      )}
+    </>
+  );
+
+  const routeStatus = (
+    <>
+      {resultsLoading && !results && (
+        <div className="row">
+          <span className="spinner" aria-hidden="true" />
+          <span className="muted">Loading route & results…</span>
+        </div>
+      )}
+
+      {resultsError && !results && (
+        <p className="banner banner--error" role="alert">
+          {resultsError}
+        </p>
+      )}
+    </>
+  );
+
+  /* --- route preview ------------------------------------------------------------
+                The mock puts the route's distance and elevation in this card's header beside
+                the title, and an ELEVATION PROFILE chart under the map. The chart is not built:
+                drawing one needs an elevation value per point along the route, and a route
+                carries only [lat, lng] pairs plus a single total climb (lib/event-route.ts,
+                matching the server's route schema). There is no series to plot. A profile drawn
+                from anything else would be an invented picture of terrain the rider is about to
+                ride, so this shows the real map and the real total, and nothing more.
+
+                The whole card is skipped when the event has no route, instead of an empty
+                frame. ------------------------------------------------------------------- */
+  const routeCard = results?.route && (
+    <>
+      <div className="card stack">
+        <div className={styles.routeHeader}>
+          <div className={styles.routeHeaderMain}>
+            <div className={styles.routeHeaderTitleRow}>
+              <p className={styles.infoLabel}>Route Preview</p>
+              <span className={styles.routeMeta}>
+                {results.route.distanceKm != null && (
+                  <span className={styles.routeMetaItem}>
+                    <DistanceIcon width={13} height={13} aria-hidden="true" />
+                    {results.route.distanceKm} km
+                  </span>
+                )}
+                {results.route.elevationM != null && (
+                  <span className={styles.routeMetaItem}>
+                    <Mountain width={13} height={13} aria-hidden="true" />
+                    {results.route.elevationM} m
+                  </span>
+                )}
+              </span>
+            </div>
+            {/* The track's flyover video (lib/route-video.ts): under the distance/climb
+                        line, on the opposite side from GPX. Signed-in riders only — routeVideo is
+                        never fetched for a guest, so a guest never sees the button. */}
+            {routeVideo?.video && (
+              <button
+                type="button"
+                className={styles.routeVideoBtn}
+                onClick={() => setVideoOpen(true)}
+                aria-label={`Play track video${videoLength ? `, ${videoLength}` : ""}`}
+              >
+                <span className={styles.routeVideoPlay} aria-hidden="true">
+                  <Play width={11} height={11} fill="currentColor" />
+                </span>
+                Video
+                {videoLength && <span className={styles.routeVideoLength}>{videoLength}</span>}
+              </button>
+            )}
+            {/* Optional extra: if the player (or its lazy chunk) fails, it just closes —
+                        the ride page around it never sees the error. */}
+            {videoOpen && routeVideo?.video && (
+              <OptionalFeatureBoundary onError={() => setVideoOpen(false)}>
+                <Suspense fallback={null}>
+                  <RouteVideoOverlay
+                    routeId={routeVideo.routeId}
+                    title={event.name}
+                    durationS={routeVideo.video.durationS}
+                    onClose={() => setVideoOpen(false)}
+                  />
+                </Suspense>
+              </OptionalFeatureBoundary>
+            )}
+          </div>
+          {/* Download the route as a GPX so a rider can load it onto a bike computer
+                      or nav app, not just look at the in-app map — asked for directly
+                      ("download button so they can download the gpx file to phone"). Client-
+                      side only: the points/elevations are already on screen in the map above. */}
+          <button type="button" className={styles.routeDownloadBtn} onClick={downloadRouteGpx}>
+            <Download width={14} height={14} aria-hidden="true" />
+            GPX
+          </button>
+        </div>
+        {/* The route map with the ride's stop points and the Stop / Break list under it.
+                    With no stops (or if loading them failed) this is the same plain map as
+                    before. */}
+        <RideStopsSection eventId={event.id} points={results.route.points} stopsState={rideStops} />
+        {/* showEmpty: a route with no elevation series keeps this slot (a neutral placeholder,
+                    no invented values) so the wind strip below never moves up into it. */}
+        <ElevationProfile
+          points={results.route.points}
+          elevations={results.route.elevations}
+          showEmpty
+        />
+        {/* Hourly wind + temperature for the ride window. Renders nothing (and never breaks
+                    the page) when there is no start time or the forecast is unavailable. */}
+        <WindStrip
+          event={event}
+          points={results.route.points}
+          durationMin={event.durationMin ?? estimatedMin}
+          routeDistanceKm={results.route.distanceKm}
+        />
+        {/* Along-the-route sky check for long rides — a single point (above) can miss
+                    weather that changes over 50-100+ km. Isolated feature: own cache, own
+                    module, client-side only (asked for directly). Renders nothing on short
+                    rides. */}
+        <RouteWeatherSection
+          event={event}
+          userId={profile?.id}
+          points={results.route.points}
+          durationMin={event.durationMin ?? estimatedMin}
+        />
+        {/* No "Track copied from <ride>" line here any more (asked for directly): where a
+                    track came from is bookkeeping (events.copied_from_event_id still records it for
+                    the reuse count), not something a rider needs on the ride page. */}
+      </div>
+    </>
+  );
+
+  const calories = (
+    <>
+      {/* --- calories -------------------------------------------------------------
+                A small utility bar under the map, asked for directly (Images/calories.png):
+                the ride's own distance and climb, plus the only two things it cannot know —
+                the rider's weight and the speed they expect to hold — turned into a burn.
+
+                It sits AFTER the route card rather than inside it, so it does not split the
+                map from its elevation profile, and so a ride that has a distance but no
+                uploaded route still gets the row. Distance and climb are not repeated inside
+                it; they are already in the stat strip at the top of this page.
+
+                The number is an estimate off a MET curve and is labelled as one. The component
+                renders nothing without a usable distance, and nothing on a running/hiking ride
+                — see app/CalorieEstimator.tsx. --------------------------------------------- */}
+      <CalorieEstimator
+        distanceKm={distanceKm}
+        climbM={climbM}
+        level={level}
+        activityType={activityType}
+      />
+    </>
+  );
+
+  const organizerCard = (
+    <>
+      {organizer && (
+        <div className={styles.organizerCard}>
+          <Avatar className={styles.organizerAvatar} name={organizer} {...organizerAvatarProps} />
+          <div className={styles.organizerText}>
+            <span className={styles.organizerLabel}>Organized by</span>
+            <span className={styles.organizerName}>
+              <ExpandableName text={organizer} lines={3} />
+              <span className={styles.organizerBadge}>Organizer</span>
+            </span>
+          </div>
+          {canChat && (
+            <div className={styles.organizerChat}>
+              <RideChatButton rideId={event.id} />
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  const switchRide = (
+    <>
+      {linkedSiblings.length > 0 && (
+        <Link
+          className={styles.linkedChip}
+          to={shareLinkPath([event.code, ...linkedSiblings.map((ride) => ride.code)])}
+        >
+          <Link2 width={14} height={14} aria-hidden="true" />
+          {dayGroup.position} of {dayGroup.total} rides that day · Switch ride
+        </Link>
+      )}
+    </>
+  );
+
   if (!detailsView) {
-    const over =
-      displayStatus === "finished" || displayStatus === "cancelled" ? displayStatus : null;
     return (
       <>
         <InvitationView
           ride={event}
           route={results.route}
-          rideStops={rideStops}
-          wazeHref={wazeHref}
-          organizer={organizer || null}
+          over={
+            displayStatus === "finished" || displayStatus === "cancelled" ? displayStatus : null
+          }
           greeting={inviteLine}
           isOwner={event.isOwner}
           liveHref={displayStatus === "live" && canSeeLive ? `/events/live/${event.id}` : null}
           detailsHref={`/events/${event.id}?view=details`}
-          onShare={canShare && !over ? () => setShareOpen(true) : null}
-          over={over}
-          onDownloadGpx={downloadRouteGpx}
-          riderBar={over ? null : riderBar}
+          onShare={canShare ? () => setShareOpen(true) : null}
+          chat={canChat ? <RideChatButton rideId={event.id} /> : null}
+          summary={
+            <div className={styles.summary}>
+              {switchRide}
+              {alerts}
+              {statStrip}
+              {chipRow}
+              {infoStrip}
+              {conditions}
+            </div>
+          }
+          routeSection={
+            <>
+              {routeStatus}
+              {routeCard}
+              {calories}
+              {displayStatus === "live" && !showOrganizerUi && canSeeLive && event.isPaused && (
+                <LiveTracking eventId={event.id} isPaused={event.isPaused} />
+              )}
+              {organizerCard}
+            </>
+          }
+          riderBar={riderBar}
         />
         {shareSheet}
       </>
@@ -1632,552 +2233,33 @@ export function EventDetailPage() {
               client-side. Links back to the chooser rather than to the sibling directly —
               with two siblings there is no single "other ride" to send them to, and the
               chooser is also where switching knows to move them off this one. */}
-          {linkedSiblings.length > 0 && (
-            <Link
-              className={styles.linkedChip}
-              to={shareLinkPath([event.code, ...linkedSiblings.map((ride) => ride.code)])}
-            >
-              <Link2 width={14} height={14} aria-hidden="true" />
-              {dayGroup.position} of {dayGroup.total} rides that day · Switch ride
-            </Link>
-          )}
+          {switchRide}
         </div>
       </div>
 
       <div className={styles.body}>
-        {error && (
-          <p className="banner banner--error" role="alert">
-            {error}
-          </p>
-        )}
-        {redirectMessage && <p className="banner">{redirectMessage}</p>}
+        {alerts}
 
-        {/* --- stat strip -------------------------------------------------------------------
-            The SAME set the list card (EventCard.tsx) shows, from the SAME fields, so opening a
-            ride from its card never loses information: Distance, Elevation, Est. Time,
-            Difficulty, plus Weather here (the card has no room for it).
+        {statStrip}
 
-            A missing value shows "—" rather than dropping the tile — matching the card, and so
-            the layout doesn't jump as `results`/`forecast` resolve. Est. Time reads "soon":
-            there is still no duration field anywhere (event or route), so it is a placeholder,
-            not data. Weather is real Open-Meteo (lib/weather.ts) or "No data" — never invented.
-            -------------------------------------------------------------------------------- */}
-        <div className={styles.statStrip}>
-          <div className={styles.statTile}>
-            <DistanceIcon className={styles.statTileIcon} aria-hidden="true" />
-            <span className={styles.statTileValue}>
-              {distanceKm != null ? `${distanceKm} km` : "—"}
-            </span>
-            <span className={styles.statTileLabel}>Distance</span>
-          </div>
-          <div className={styles.statTile}>
-            <Mountain className={styles.statTileIcon} aria-hidden="true" />
-            <span className={styles.statTileValue}>{climbM != null ? `${climbM} m` : "—"}</span>
-            <span className={styles.statTileLabel}>Elevation</span>
-          </div>
-          <div className={styles.statTile}>
-            {level ? (
-              <span className={styles.levelBars} aria-hidden="true">
-                {LEVELS.map((l, i) => (
-                  <span
-                    key={l.value}
-                    className={styles.levelBar}
-                    data-level={l.value}
-                    data-filled={i <= levelIndex}
-                    style={{ height: `${6 + i * 3}px` }}
-                  />
-                ))}
-              </span>
-            ) : null}
-            <span className={styles.statTileValue}>
-              {level ? levelLabelFor(level, activityType) : "—"}
-            </span>
-            <span className={styles.statTileLabel}>{levelHeadingFor(activityType)}</span>
-          </div>
-          {/* TERRAIN — what the ground is, which Level does not answer. The tile carries the
-              grade's own description ("Tight switchbacks, drops, rock sections") as its title,
-              because on the ride's own page a rider is deciding what tyres to fit. */}
-          {terrainGrade && (
-            <div
-              className={styles.statTile}
-              title={terrainDescriptionFor(terrainGrade, activityType)}
-            >
-              <span className={styles.levelBars} aria-hidden="true">
-                {TERRAIN_GRADES.map((grade, i) => (
-                  <span
-                    key={grade}
-                    className={styles.terrainBar}
-                    data-filled={grade <= terrainGrade}
-                    style={{ height: `${6 + i * 3}px` }}
-                  />
-                ))}
-              </span>
-              <span className={styles.statTileValue}>
-                {terrainLabelFor(terrainGrade, activityType)}
-              </span>
-              <span className={styles.statTileLabel}>Terrain</span>
-            </div>
-          )}
-          {/* ROUTE DIFFICULTY / SEASON / SHADE — mtb and gravel, only where stated (sql/041). */}
-          {trailMeta?.routeDifficulty && (
-            <div className={styles.statTile}>
-              <span className={styles.statTileValue}>
-                {ROUTE_DIFFICULTY_LABEL[trailMeta.routeDifficulty]}
-              </span>
-              <span className={styles.statTileLabel}>Route difficulty</span>
-            </div>
-          )}
-          {trailMeta?.season && (
-            <div className={styles.statTile}>
-              <span className={styles.statTileValue}>{TRAIL_SEASON_LABEL[trailMeta.season]}</span>
-              <span className={styles.statTileLabel}>Season</span>
-            </div>
-          )}
-          {trailMeta?.shade && (
-            <div className={styles.statTile}>
-              <span className={styles.statTileValue}>{TRAIL_SHADE_LABEL[trailMeta.shade]}</span>
-              <span className={styles.statTileLabel}>Shade</span>
-            </div>
-          )}
-          <div
-            className={styles.statTile}
-            data-pending={durationText ? undefined : true}
-            title={
-              statedDuration
-                ? undefined
-                : estimatedMin
-                  ? "Estimated from distance, climb and terrain — the organizer hasn't stated a time yet"
-                  : undefined
-            }
-          >
-            <span className={styles.statTileValue}>{durationText || "soon"}</span>
-            <span className={styles.statTileLabel}>Est. Time</span>
-          </div>
-          <div className={styles.statTile} data-pending={!forecast || undefined}>
-            <span className={styles.statTileValue}>
-              {forecast
-                ? `${Math.round((forecast.tempMinC + forecast.tempMaxC) / 2)}°${forecast.emoji ? ` ${forecast.emoji}` : ""}`
-                : "No data"}
-            </span>
-            <span className={styles.statTileLabel}>Weather</span>
-          </div>
-        </div>
+        {chipRow}
 
-        {/* --- chip row: surface / visibility / approval, with the safety checklist pinned to
-            the right of the same row (asked for directly — riders read it as one status line:
-            what this ride is, and whether the reader is ready for it). ---------------------- */}
-        <div className={styles.chipSafetyRow}>
-          <div className={styles.chipRow}>
-            {/* The reference design's three chips. Status is NOT repeated here — the hero
-                already carries it, and the mock's chip row doesn't show it. Difficulty moved
-                into the stat strip above, where the mock puts it.
+        {infoStrip}
 
-                "Approval Required" is shown to everyone now, not just the owner:
-                requiresApproval is real data on this response, and whether joining needs
-                approval is exactly what a rider deciding to tap "I'M IN" needs to know. */}
-            {activityType && ActivityIcon && (
-              <span className={styles.chip} data-surface={activityType}>
-                <ActivityIcon width={13} height={13} aria-hidden="true" />
-                {SURFACE_TYPE_LABEL[activityType]}
-              </span>
-            )}
-            <span className={styles.chip} data-kind={event.visibility}>
-              {event.visibility === "private" ? "Private" : "Public"}
-            </span>
-            {event.isAccessible && (
-              <span
-                className={styles.chip}
-                data-kind="accessible"
-                title="The organizer marked this ride suitable for riders who need assistance"
-              >
-                <Accessibility width={13} height={13} aria-hidden="true" />
-                Accessible
-              </span>
-            )}
-            {/* Shown only when the organizer ticked it — see the same chip on EventCard for why
-                there is no negative form of this badge. */}
-            {event.hasSupportVehicle && (
-              <span
-                className={styles.chip}
-                data-kind="support"
-                title="The organizer states a support vehicle follows this ride"
-              >
-                <Truck width={13} height={13} aria-hidden="true" />
-                Support vehicle
-              </span>
-            )}
-            {restStopsShown != null && (
-              <span className={styles.chip} data-kind="rest" title="Planned rest / regroup stops">
-                <Coffee width={13} height={13} aria-hidden="true" />
-                {restStopsShown === 0
-                  ? "No rest stops"
-                  : `${restStopsShown} rest ${restStopsShown === 1 ? "stop" : "stops"}`}
-              </span>
-            )}
-            {event.requiresApproval && (
-              <span
-                className={styles.chip}
-                data-kind="approval"
-                title="Riders who join must be approved before they're in"
-              >
-                Approval Required
-              </span>
-            )}
-            {displayStatus === "cancelled" && (
-              <span className={styles.chip} data-kind="cancelled">
-                Cancelled
-              </span>
-            )}
-            {event.isPaused && (
-              <span
-                className={styles.chip}
-                data-kind="paused"
-                title="The organizer has paused live tracking"
-              >
-                Paused
-              </span>
-            )}
-            {eventFull && (
-              <span
-                className={styles.chip}
-                data-kind="full"
-                title="This event has reached its participant limit"
-              >
-                Event Full
-              </span>
-            )}
-          </div>
-
-          {/* Safety checklist — a quiet link, same list the create form opens. A rider (never
-              the creator, never a rejected sign-up) gets a personal status and can tick items
-              off — but only before the ride is over: it's pre-ride kit prep, so once the ride
-              has finished or been cancelled there is nothing left to prepare for, and the
-              rider goes back to the plain read-only link like everyone else. Its own status
-              pill is still the same red/amber/green mood as always — see
-              SafetyChecklistLink.tsx — just parked here instead of on its own line. */}
-          <SafetyChecklistLink
-            trackFor={
-              event.myParticipant != null &&
-              event.myParticipant.registrationStatus !== "rejected" &&
-              !event.isOwner &&
-              profile?.id != null &&
-              eventId &&
-              displayStatus !== "finished" &&
-              displayStatus !== "cancelled"
-                ? { userId: profile.id, rideId: eventId }
-                : null
-            }
-          />
-        </div>
-
-        {/* --- info strip -------------------------------------------------------------------
-            The mock's four-cell strip: Start · Area · Meeting Point · Participants. Moved up
-            here (asked for directly — riders kept asking "where is the meeting point" even
-            with the drive-there button up in the hero) instead of waiting behind the route
-            fetch below: every field it reads (event.startsAt/location/area/participantCount)
-            already came down with the event itself, nothing here needs `results`.
-
-            FINISH is not rendered. The mock shows "~ 09:15 AM", which is the start plus an
-            estimated duration — and no duration exists anywhere (see the stat strip above). An
-            estimated finish on a group ride is the kind of number people plan pickups around,
-            so it is absent rather than guessed.
-
-            PARTICIPANTS is the bare joined count for EVERY viewer, organizer included — "7",
-            never "7 / 300". No denominator is shown here at all: not the organizer's account
-            cap (user_limits.participants_per_event, which the server still enforces on join),
-            and not their expected turnout (events.expected_participants). The cap belongs on
-            the account/plan screens, not on the ride.
-
-            Each cell renders only with a real value, and the strip disappears when none of
-            them do. ------------------------------------------------------------------------ */}
-        {(event.startsAt || event.location || event.area || event.participantCount != null) && (
-          <div className={styles.infoStrip}>
-            {event.startsAt && (
-              <div className={styles.infoCell}>
-                <span className={styles.infoCellHead}>
-                  <CalendarDays width={13} height={13} aria-hidden="true" />
-                  Start
-                </span>
-                <span className={styles.infoCellValue}>{formatLocalDateTime(event.startsAt)}</span>
-                {canAddToCalendar(event) && (
-                  <span className={styles.infoCellLinks}>
-                    <button
-                      type="button"
-                      className={`${styles.navLink} ${styles.calendarBtn}`}
-                      onClick={() =>
-                        downloadEventIcs({
-                          id: event.id,
-                          name: event.name,
-                          startsAt: event.startsAt,
-                          endsAt: event.endsAt,
-                          location: event.location,
-                          url: `${config.shareBaseUrl}/events/${event.id}`,
-                        })
-                      }
-                    >
-                      <CalendarPlus width={12} height={12} aria-hidden="true" />
-                      Add to Calendar
-                    </button>
-                  </span>
-                )}
-              </div>
-            )}
-            {event.area && (
-              <div className={styles.infoCell}>
-                <span className={styles.infoCellHead}>
-                  <MapPinned width={13} height={13} aria-hidden="true" />
-                  Area
-                </span>
-                <span className={styles.infoCellValue}>{event.area}</span>
-              </div>
-            )}
-            {(event.location || event.meetingPoint) && (
-              <div className={styles.infoCell}>
-                <span className={styles.infoCellHead}>
-                  <MapPin width={13} height={13} aria-hidden="true" />
-                  Meeting Point
-                </span>
-                {/* `location` is now the meeting-point's own description too — the Edit Ride
-                    picker writes both together (see EventCreatePage.tsx's "Change meeting
-                    point"). The generic fallback only shows if the organizer set a custom pin
-                    but left the description blank; it never papers over a real one. Bigger than
-                    the strip's other values (asked for directly) — this is the one line riders
-                    keep hunting for. */}
-                <span className={`${styles.infoCellValue} ${styles.meetingPointValue}`}>
-                  {event.location || (event.meetingPoint ? "Custom meeting point" : null)}
-                </span>
-                {(wazeHref || googleMapsHref) && (
-                  <span className={styles.infoCellLinks}>
-                    {wazeHref && (
-                      <a
-                        href={wazeHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={styles.navLink}
-                        aria-label="Navigate with Waze"
-                      >
-                        <Navigation width={12} height={12} aria-hidden="true" />
-                        Waze
-                      </a>
-                    )}
-                    {googleMapsHref && (
-                      <a
-                        href={googleMapsHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={styles.navLink}
-                        aria-label="Navigate with Google Maps"
-                      >
-                        <MapPin width={12} height={12} aria-hidden="true" />
-                        Maps
-                      </a>
-                    )}
-                  </span>
-                )}
-              </div>
-            )}
-            <div className={styles.infoCell}>
-              <span className={styles.infoCellHead}>
-                <Users width={13} height={13} aria-hidden="true" />
-                Participants
-              </span>
-              {/* "at ride page we will see participants only and not how many from total
-                  places" — so the count stands alone for the organizer too. maxParticipants is
-                  still read above for the full/join gating; it is just never printed. */}
-              <span className={styles.infoCellValue}>{`${participantCount} participants`}</span>
-            </div>
-          </div>
-        )}
-
-        {/* --- conditions -------------------------------------------------------------------
-            Real weather only (lib/weather.ts, Open-Meteo). Two badges used to sit beside it —
-            "Air: Good" and "Roads clear" — both invented from a hash of the event id because no
-            provider exists for either. A fabricated air-quality or traffic reading on a real
-            ride is a safety claim this app cannot back up, and a rider cannot tell it apart from
-            a measurement. Removed rather than replaced with a placeholder; when a real provider
-            is wired up, add them back reading it. The card only appears when there is something
-            real to show. `forecast` is its own state (not `results`), so this never waits on
-            the route fetch below. --------------------------------------------------------- */}
-        {forecast && (
-          <div className="card stack">
-            <p className={styles.infoLabel}>Conditions</p>
-            <p
-              className="muted row"
-              style={{ margin: 0, gap: "6px", flexWrap: "wrap" }}
-              title={forecast.label}
-            >
-              <span aria-hidden="true" style={{ fontSize: "1.1em" }}>
-                {forecast.emoji}
-              </span>
-              {forecast.source === "historical" ? "Recorded" : "Forecast"}: {forecast.label} ·{" "}
-              {forecast.tempMinC}°–{forecast.tempMaxC}°C
-              {forecast.cloudCoverPct != null && ` · ${forecast.cloudCoverPct}% cloud`}
-              {forecast.windSpeedKmh != null && ` · ${forecast.windSpeedKmh} km/h wind`}
-              {forecast.precipitationChancePct != null &&
-                ` · ${forecast.precipitationChancePct}% rain`}
-              {!!forecast.precipitationMm && ` (${forecast.precipitationMm} mm)`}
-              {!!forecast.snowfallCm && ` · ${forecast.snowfallCm} cm snow`}
-            </p>
-          </div>
-        )}
+        {conditions}
 
         {/* --- description ------------------------------------------------------------------
             Clamped to a few lines and expanded in place. Whether "Read more" is drawn at all is
             measured from the rendered text, not guessed from its length — see RideDescription. */}
         {event.description && <RideDescription key={event.description} text={event.description} />}
 
-        {resultsLoading && !results && (
-          <div className="row">
-            <span className="spinner" aria-hidden="true" />
-            <span className="muted">Loading route & results…</span>
-          </div>
-        )}
-
-        {resultsError && !results && (
-          <p className="banner banner--error" role="alert">
-            {resultsError}
-          </p>
-        )}
+        {routeStatus}
 
         {results && (
           <>
-            {/* --- route preview ------------------------------------------------------------
-                The mock puts the route's distance and elevation in this card's header beside
-                the title, and an ELEVATION PROFILE chart under the map. The chart is not built:
-                drawing one needs an elevation value per point along the route, and a route
-                carries only [lat, lng] pairs plus a single total climb (lib/event-route.ts,
-                matching the server's route schema). There is no series to plot. A profile drawn
-                from anything else would be an invented picture of terrain the rider is about to
-                ride, so this shows the real map and the real total, and nothing more.
+            {routeCard}
 
-                The whole card is skipped when the event has no route, instead of an empty
-                frame. ------------------------------------------------------------------- */}
-            {results.route && (
-              <div className="card stack">
-                <div className={styles.routeHeader}>
-                  <div className={styles.routeHeaderMain}>
-                    <div className={styles.routeHeaderTitleRow}>
-                      <p className={styles.infoLabel}>Route Preview</p>
-                      <span className={styles.routeMeta}>
-                        {results.route.distanceKm != null && (
-                          <span className={styles.routeMetaItem}>
-                            <DistanceIcon width={13} height={13} aria-hidden="true" />
-                            {results.route.distanceKm} km
-                          </span>
-                        )}
-                        {results.route.elevationM != null && (
-                          <span className={styles.routeMetaItem}>
-                            <Mountain width={13} height={13} aria-hidden="true" />
-                            {results.route.elevationM} m
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                    {/* The track's flyover video (lib/route-video.ts): under the distance/climb
-                        line, on the opposite side from GPX. Signed-in riders only — routeVideo is
-                        never fetched for a guest, so a guest never sees the button. */}
-                    {routeVideo?.video && (
-                      <button
-                        type="button"
-                        className={styles.routeVideoBtn}
-                        onClick={() => setVideoOpen(true)}
-                        aria-label={`Play track video${videoLength ? `, ${videoLength}` : ""}`}
-                      >
-                        <span className={styles.routeVideoPlay} aria-hidden="true">
-                          <Play width={11} height={11} fill="currentColor" />
-                        </span>
-                        Video
-                        {videoLength && (
-                          <span className={styles.routeVideoLength}>{videoLength}</span>
-                        )}
-                      </button>
-                    )}
-                    {/* Optional extra: if the player (or its lazy chunk) fails, it just closes —
-                        the ride page around it never sees the error. */}
-                    {videoOpen && routeVideo?.video && (
-                      <OptionalFeatureBoundary onError={() => setVideoOpen(false)}>
-                        <Suspense fallback={null}>
-                          <RouteVideoOverlay
-                            routeId={routeVideo.routeId}
-                            title={event.name}
-                            durationS={routeVideo.video.durationS}
-                            onClose={() => setVideoOpen(false)}
-                          />
-                        </Suspense>
-                      </OptionalFeatureBoundary>
-                    )}
-                  </div>
-                  {/* Download the route as a GPX so a rider can load it onto a bike computer
-                      or nav app, not just look at the in-app map — asked for directly
-                      ("download button so they can download the gpx file to phone"). Client-
-                      side only: the points/elevations are already on screen in the map above. */}
-                  <button
-                    type="button"
-                    className={styles.routeDownloadBtn}
-                    onClick={downloadRouteGpx}
-                  >
-                    <Download width={14} height={14} aria-hidden="true" />
-                    GPX
-                  </button>
-                </div>
-                {/* The route map with the ride's stop points and the Stop / Break list under it.
-                    With no stops (or if loading them failed) this is the same plain map as
-                    before. */}
-                <RideStopsSection
-                  eventId={event.id}
-                  points={results.route.points}
-                  stopsState={rideStops}
-                />
-                {/* showEmpty: a route with no elevation series keeps this slot (a neutral placeholder,
-                    no invented values) so the wind strip below never moves up into it. */}
-                <ElevationProfile
-                  points={results.route.points}
-                  elevations={results.route.elevations}
-                  showEmpty
-                />
-                {/* Hourly wind + temperature for the ride window. Renders nothing (and never breaks
-                    the page) when there is no start time or the forecast is unavailable. */}
-                <WindStrip
-                  event={event}
-                  points={results.route.points}
-                  durationMin={event.durationMin ?? estimatedMin}
-                  routeDistanceKm={results.route.distanceKm}
-                />
-                {/* Along-the-route sky check for long rides — a single point (above) can miss
-                    weather that changes over 50-100+ km. Isolated feature: own cache, own
-                    module, client-side only (asked for directly). Renders nothing on short
-                    rides. */}
-                <RouteWeatherSection
-                  event={event}
-                  userId={profile?.id}
-                  points={results.route.points}
-                  durationMin={event.durationMin ?? estimatedMin}
-                />
-                {/* No "Track copied from <ride>" line here any more (asked for directly): where a
-                    track came from is bookkeeping (events.copied_from_event_id still records it for
-                    the reuse count), not something a rider needs on the ride page. */}
-              </div>
-            )}
-
-            {/* --- calories -------------------------------------------------------------
-                A small utility bar under the map, asked for directly (Images/calories.png):
-                the ride's own distance and climb, plus the only two things it cannot know —
-                the rider's weight and the speed they expect to hold — turned into a burn.
-
-                It sits AFTER the route card rather than inside it, so it does not split the
-                map from its elevation profile, and so a ride that has a distance but no
-                uploaded route still gets the row. Distance and climb are not repeated inside
-                it; they are already in the stat strip at the top of this page.
-
-                The number is an estimate off a MET curve and is labelled as one. The component
-                renders nothing without a usable distance, and nothing on a running/hiking ride
-                — see app/CalorieEstimator.tsx. --------------------------------------------- */}
-            <CalorieEstimator
-              distanceKm={distanceKm}
-              climbM={climbM}
-              level={level}
-              activityType={activityType}
-            />
+            {calories}
 
             {/* --- owner actions: Edit + Start/LIVE/Finish — the rest (Participants/Groups/Cancel)
                 live in the "more" sheet opened from the hero's gear icon. Organizer mode only —
@@ -2490,23 +2572,7 @@ export function EventDetailPage() {
             a second entry point costs nothing and this is where a rider's eye lands once
             they've read everything else about the ride and are ready to talk to someone about
             it. --------------------------------------------------------------------------- */}
-        {organizer && (
-          <div className={styles.organizerCard}>
-            <Avatar className={styles.organizerAvatar} name={organizer} {...organizerAvatarProps} />
-            <div className={styles.organizerText}>
-              <span className={styles.organizerLabel}>Organized by</span>
-              <span className={styles.organizerName}>
-                <ExpandableName text={organizer} lines={3} />
-                <span className={styles.organizerBadge}>Organizer</span>
-              </span>
-            </div>
-            {canChat && (
-              <div className={styles.organizerChat}>
-                <RideChatButton rideId={event.id} />
-              </div>
-            )}
-          </div>
-        )}
+        {organizerCard}
 
         {/* Bottom-bar CTA takes over the rider join flow below — this reserves its height so
             the last card never sits underneath the fixed bar. */}

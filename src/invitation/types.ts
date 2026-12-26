@@ -29,6 +29,8 @@ export interface InvitationConfig {
   locale?: InvitationLocale;
 }
 
+import type { InvitationWeather } from "./weather";
+
 export const SUBTITLE_MAX = 120;
 export const DESCRIPTION_MAX = 280;
 
@@ -44,4 +46,6 @@ export interface InvitationFacts {
   distanceKm: number | null;
   elevationGain: number | null;
   activityType: string | null;
+  /** Forecast at departure, when there is one. */
+  weather?: InvitationWeather | null;
 }

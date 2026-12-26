@@ -27,10 +27,10 @@ import {
 import { TEMPLATES } from "./templates";
 import {
   DESCRIPTION_MAX,
-  SUBTITLE_MAX,
   type InvitationConfig,
   type InvitationFacts,
   type InvitationLocale,
+  SUBTITLE_MAX,
 } from "./types";
 import { useGallery } from "./useGallery";
 
@@ -134,6 +134,7 @@ export function InvitationDesigner({
     inv.locale,
     inv.when,
     inv.place,
+    inv.weatherText,
     inv.stats,
   ]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: designKey IS the content of `inv`
@@ -426,7 +427,12 @@ export function InvitationDesigner({
                         data-active={inv.locale === l}
                         aria-pressed={inv.locale === l}
                         onClick={() =>
-                          set({ locale: l, headline: undefined, subtitle: undefined, description: undefined })
+                          set({
+                            locale: l,
+                            headline: undefined,
+                            subtitle: undefined,
+                            description: undefined,
+                          })
                         }
                         data-testid={`invitation-lang-${l}`}
                       >
@@ -440,7 +446,9 @@ export function InvitationDesigner({
                       value={inv.subtitle}
                       maxLength={SUBTITLE_MAX}
                       dir={he ? "rtl" : "ltr"}
-                      onChange={(e) => set({ subtitle: e.target.value || undefined, headline: undefined })}
+                      onChange={(e) =>
+                        set({ subtitle: e.target.value || undefined, headline: undefined })
+                      }
                       data-testid="invitation-subtitle-input"
                     />
                   </label>

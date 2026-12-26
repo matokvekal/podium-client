@@ -1,4 +1,5 @@
 import type { InvitationConfig, InvitationFacts } from "./types";
+import type { InvitationWeather } from "./weather";
 
 /** The slice of a ride (summary or detail) the invitation reads — everything optional. */
 export interface InvitationSource {
@@ -13,6 +14,7 @@ export interface InvitationSource {
   elevationGain?: number | null;
   activityType?: string | null;
   invitationConfig?: InvitationConfig | null;
+  weather?: InvitationWeather | null;
 }
 
 export function invitationFacts(e: InvitationSource): InvitationFacts {
@@ -26,5 +28,6 @@ export function invitationFacts(e: InvitationSource): InvitationFacts {
     distanceKm: e.distanceKm ?? null,
     elevationGain: e.elevationGain ?? null,
     activityType: e.activityType ?? null,
+    weather: e.weather ?? null,
   };
 }

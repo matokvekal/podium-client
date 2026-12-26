@@ -21,6 +21,7 @@ const COPY = {
     departure: "DEPARTURE",
     gathering: "GATHERING",
     connect: "Create your own ride",
+    forecast: "Forecast at departure",
     rsvp: "RSVP →",
     join: "JOIN US →",
     personal: "PERSONAL INVITATION",
@@ -34,6 +35,7 @@ const COPY = {
     departure: "יציאה",
     gathering: "מפגש",
     connect: "צרו רכיבה משלכם",
+    forecast: "תחזית ליציאה",
     rsvp: "אשרו הגעה ←",
     join: "הצטרפו אלינו ←",
     personal: "הזמנה אישית",
@@ -127,6 +129,11 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
         <bdi>{inv.subtitle}</bdi>
       </span>
     );
+    const weather = inv.weatherText ? (
+      <p className={`${styles.body} ${styles.weather}`} data-testid="invitation-weather">
+        {c.forecast}: <bdi>{inv.weatherText}</bdi>
+      </p>
+    ) : null;
     const connect = (
       <p className={`${styles.body} ${styles.connect}`} data-testid="invitation-connect">
         {c.connect}: <bdi>{AGENT_CONNECT_DISPLAY}</bdi>
@@ -200,6 +207,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
                 )}
               </div>
             )}
+            {weather}
             <div className={styles.ctaWrap}>
               <div className={styles.cta}>
                 <span className={`${styles.label} ${styles.ctaText}`}>{c.cta}</span>
@@ -239,6 +247,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
                   )}
                   {meeting && <p className={`${styles.body} ${styles.where}`}>{meeting}</p>}
                   {metricsInline}
+                  {weather}
                   <div className={styles.rule} />
                 </section>
               )}
@@ -283,6 +292,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
               </div>
               <span className={`${styles.label} ${styles.personal}`}>{c.personal}</span>
             </div>
+            {weather}
             <div className={styles.cta}>
               <span className={`${styles.label} ${styles.ctaText}`}>{c.cta}</span>
               <span className={`${styles.mono} ${styles.join}`}>{c.join}</span>
@@ -316,6 +326,7 @@ export const StitchInvitation = forwardRef<HTMLDivElement, { inv: ResolvedInvita
               {meeting && <span>{meeting}</span>}
             </div>
             {metricsInline}
+            {weather}
           </section>
         )}
         <footer className={styles.foot}>
